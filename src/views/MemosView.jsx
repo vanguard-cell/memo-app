@@ -807,7 +807,8 @@ function ViewPicker({ view, onPick }) {
 
 // 검색칸에 친 글로 새 메모를 만들 때의 제목·날짜 (2026-11-05).
 // 날짜는 제목에서 뗀다(핵심 컨셉 1 — migrate()와 같은 규칙): "11/20 우미린 잔금" → 11/20 · "우미린 잔금",
-// "11/20~11/22 교육" → 기간, "11/30까지" → 그날 하루. 날짜가 없으면 오늘. 시각은 addMemo가 뗀다.
+// "11/20~11/22 교육" → 기간, "11/30까지" → 그날 하루. 날짜가 없으면 today(달력에서 날짜를 골랐으면
+// 그 날 — 2026-11-17). 시각은 addMemo가 뗀다.
 function draftFromSearch(text, today) {
   const p = parse(text)
   const title = p.cleaned || text
@@ -832,6 +833,11 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
       : localStorage.getItem('memo-view') || 'board'
   )
   const today = todayStr()
+  // 달력 보기에서 고른 날짜 — 글에 날짜가 없으면 새 메모가 이 날로 간다 (2026-11-17).
+  // 만든 메모를 여는 것도 달력에 맡긴다(calNew — PC는 달력 오른쪽, 폰은 아래 목록의 그 줄)
+  const [calDay, setCalDay] = useState(null)
+  const calNew = useRef(null)
+  const baseDay = (view === 'calendar' && calDay) || today
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
   // 루틴 회차는 루틴의 분야를 따른다 (store의 areaOf와 같은 규칙 — 여기선 받은 routines로 본다)
   const areaByRule = new Map(routines.map((r) => [r.id, r.area || null]))
@@ -854,14 +860,15 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
   // 칸을 늘리지 않고 검색칸 하나로 — 치면 비슷한 메모가 아래에 걸러져 보이고(같은 건이면 거기에 이어 쓰기),
   // 아니면 Enter로 새 메모. 만든 뒤 칸을 비우고 상세를 연다. 예전 "던지기 입력"(별도 칸, 7/24 제거)과 다르다.
   const typed = q.trim()
-  const draft = typed ? draftFromSearch(typed, today) : null
+  const draft = typed ? draftFromSearch(typed, baseDay) : null
   // 글자는 칸에서 직접 읽는다 — 한글 마지막 글자가 막 완성된 순간엔 q가 아직 한 박자 늦을 수 있다
   function addFromSearch() {
     const text = (searchRef.current ? searchRef.current.value : q).trim()
     if (!text) return
-    const m = addMemo(draftFromSearch(text, today))
+    const m = addMemo(draftFromSearch(text, baseDay))
     setQ('')
-    onOpen(m.id)
+    if (view === 'calendar' && calNew.current) calNew.current(m)
+    else onOpen(m.id)
   }
 
   function pick(v) {
@@ -943,6 +950,8 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
           onOpen={onOpen}
           renderDetail={renderDetail}
           filtered={words.length > 0}
+          onDay={setCalDay}
+          newRef={calNew}
         />
       )}
       {view === 'table' && (

@@ -55,7 +55,7 @@ const dayLine = (m, date) => {
 }
 
 // 메모탭의 "달력" 보기. memos = 검색이 적용된 목록(달력에도 필터가 먹는다).
-export default function CalendarView({ memos, routines = [], dayOrder, onOpen, renderDetail, filtered }) {
+export default function CalendarView({ memos, routines = [], dayOrder, onOpen, renderDetail, filtered, onDay, newRef }) {
   const narrow = useIsNarrow()
   const t = new Date()
   const [y, setY] = useState(t.getFullYear())
@@ -210,6 +210,27 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
     else setLocalOpenId(m.id)
   }
 
+  // 맨 위 검색칸과 잇기 (2026-11-17, 사용자: "18일을 고르고 위에 쓰면 18일에 등록돼야 하는데 17일에 됨").
+  // 고른 날짜를 MemosView에 알려 주고(글에 날짜가 없으면 그 날로), 만든 메모는 칸의 +처럼
+  // 이 달력 안에서 연다 — PC는 오른쪽 목록 위, 폰은 아래 목록의 그 줄. 그날로 선택도 옮긴다.
+  useEffect(() => {
+    if (onDay) onDay(sel)
+  }, [sel]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onDay && onDay(null), []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!newRef) return
+    newRef.current = (m) => {
+      if (localOpenId) discardIfEmptyDraft(localOpenId)
+      const date = m.due || (m.period && m.period.start)
+      if (date) setSel(date)
+      if (narrow) onOpen(m.id)
+      else setLocalOpenId(m.id)
+    }
+    return () => {
+      newRef.current = null
+    }
+  })
+
   // 날짜를 고르면 그날 목록을 보여주고, 열려있던 상세는 닫는다 (다른 날 상세가 위에 남지 않게)
   const selectDay = (date) => {
     if (localOpenId) discardIfEmptyDraft(localOpenId)
@@ -222,7 +243,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
   useEffect(() => {
     if (narrow || (!sel && !localOpenId)) return
     const KEEP =
-      '.cal-cell, .cal-ev, .cal-period-chip, .cal-right, .cal-head, .cal-pick, .cal-periods, .cal-filter-note, .mv-top, .inputbar, .sidenav, .topbar, .update-bar, .undo-bar'
+      '.cal-cell, .cal-ev, .cal-period-chip, .cal-right, .cal-head, .cal-pick, .cal-periods, .cal-filter-note, .mv-head, .mv-new, .sidenav, .topbar, .update-bar, .undo-bar'
     const stepBack = () => {
       if (localOpenId) {
         discardIfEmptyDraft(localOpenId)
