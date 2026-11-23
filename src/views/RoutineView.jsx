@@ -436,11 +436,11 @@ export default function RoutineView({ routines, memos, onOpen, renderDetail }) {
                 <td className="rt-gcell" />
               </tr>
             )}
-            {weeklies.map((m) => {
+            {weeklies.map((m, i) => {
               const detail = narrow && renderDetail ? renderDetail(m.id) : null
               return (
                 <Fragment key={'w' + m.id}>
-                  <tr className="rt-row">
+                  <tr className={'rt-row' + (i % 2 ? ' rt-alt' : '')}>
                     <td className="rt-name">
                       <span
                         className="rt-title"
@@ -712,7 +712,7 @@ export default function RoutineView({ routines, memos, onOpen, renderDetail }) {
                     ? stoppedList
                     : []
                   : live.filter((r) => (r.group || '기타') === g)
-                ).map((r) => {
+                ).map((r, i) => {
                     const stopped = routineStopped(r)
                     const detail = renderDetail ? renderDetail((cycleOf(r.id, ymOf(selMonth)) || {}).id) : null
                     return (
@@ -720,6 +720,8 @@ export default function RoutineView({ routines, memos, onOpen, renderDetail }) {
                         <tr
                           className={
                             'rt-row' +
+                            // 한 줄 걸러 옅은 바탕 — 묶음마다 첫 줄부터 다시 센다(열린 상세 줄에 안 밀리게)
+                            (i % 2 ? ' rt-alt' : '') +
                             (stopped ? ' rt-stopped' : '') +
                             (dragItem === r.id ? ' dragging' : '') +
                             (overRow && overRow.id === r.id ? (overRow.after ? ' drop-below' : ' drop-above') : '')

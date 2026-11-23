@@ -4058,6 +4058,19 @@ main {
   padding: 0;
 }
 
+/* 줄 따라가기 (2026-11-23, 사용자: "좌측 이름이랑 우측 칸 매칭이 힘들다") — 이름과 첫 달 칸 사이가
+   넓어 헤어라인만으로는 줄을 놓친다. 한 줄 걸러 옅은 바탕(폰도) + PC는 마우스가 있는 줄 전체를 칠한다.
+   바탕은 tr에 준다 — td 바탕(고른 달 파랑·남은 칸 노랑)이 그 위에 그대로 보인다 */
+.rt-row.rt-alt {
+  background: var(--fill);
+}
+
+@media (hover: hover) {
+  .rt-row:hover {
+    background: var(--blue-bg);
+  }
+}
+
 /* 한 줄에 한 항목 — 설명은 상세에 있으므로 격자는 최대한 촘촘하게 (2026-08-11) */
 .rt-name {
   padding: 3px 10px !important;
@@ -4101,7 +4114,8 @@ main {
 }
 
 .rt-cell:hover {
-  background: var(--fill);
+  /* 줄 전체가 칠해지므로(줄무늬·마우스 줄) 그 색 위에 살짝 어둡게 덧칠한다 — 어느 줄에서든 한 단계 진하게 */
+  background: rgba(31, 35, 41, 0.07);
 }
 
 .rt-cell.sel {
