@@ -21,6 +21,28 @@ export function memoStatus(m) {
   return (m.history || []).some((h) => h.done) ? 'active' : 'todo'
 }
 
+// 칸·카드에 보이는 짧은 이름 (2026-12-04, 사용자 승인 — UI 개선 1번). 개발노트 `칸·카드의 짧은 이름`.
+// "[전표]전기요금 늘푸른집 502호 (15 3200 6256) — 11월분"이 달력 칸에서 "[전표]전기요금 보디가..."로
+// 잘려 어느 방인지 안 보였다. 맨 앞 말머리([전표]·[정기점검]·[보고])와 숫자만 든 괄호(고객번호)를 뗀다.
+// 상세·검색·표·루틴 격자는 전체 이름 그대로.
+export function shortName(title) {
+  const t = title || ''
+  const s = t.replace(/^(\s*\[[^\]]*\]\s*)+/, '').replace(/\s*\(\s*[\d\s-]+\)/g, '').trim()
+  return s || t
+}
+
+// 루틴 회차만 줄인다 — 일반 메모의 [회의]·[요청] 말머리는 뜻이 있어 그대로 둔다.
+// at(그 칸의 날짜나 보고 있는 달)을 주면 그 달분 꼬리("— 12월분")도 뗀다 — 12월 칸에선 당연한 말이다.
+// 다른 달분(익월 발행·밀린 회차)은 꼬리가 남아 "11월분"임이 그대로 보인다.
+export function shortTitle(m, at) {
+  if (!m) return ''
+  if (!m.routineId) return m.title || ''
+  let s = shortName(m.title)
+  const k = s.match(/\s*—\s*(\d{1,2})월분$/)
+  if (k && at && Number(k[1]) === Number(at.slice(5, 7))) s = s.slice(0, k.index).trim() || s
+  return s
+}
+
 export const STATUS_LABEL = { done: '완료', active: '진행중', todo: '할일', keep: '보관' }
 
 // 기한 배지: 며칠 밀림(빨강) / 오늘(주황) / D-n(은은한 파랑 하나).

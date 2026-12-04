@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { fmtDate, fmtPeriod, memoStatus, STATUS_LABEL, diffDays } from '../derive'
+import { fmtDate, fmtPeriod, memoStatus, STATUS_LABEL, diffDays, shortName, shortTitle } from '../derive'
 import { todayStr, addDays } from '../parser'
 import {
   addMemo, updateMemo, setDayOrder, getMemos, purgeMemos,
@@ -348,17 +348,22 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
       if (!date) return
       ;(map[date] = map[date] || []).push(e)
     }
+    // 칸·목록엔 짧은 이름(루틴 회차 — derive의 shortTitle), 마우스를 올리면 전체 이름(full)
+    const label = (m, d, withDay) => {
+      const dl = withDay ? dayLine(m, d) : null
+      return dl ? { text: dl, full: dl } : { text: shortTitle(m, d), full: m.title }
+    }
     for (const m of memos) {
-      if (m.due) push(m.due, { m, type: 'due', text: m.title })
+      if (m.due) push(m.due, { m, type: 'due', ...label(m, m.due, false) })
       if (m.period && m.period.start && m.period.end) {
-        push(m.period.start, { m, type: 'start', text: dayLine(m, m.period.start) || m.title })
+        push(m.period.start, { m, type: 'start', ...label(m, m.period.start, true) })
         if (m.period.end !== m.period.start)
-          push(m.period.end, { m, type: 'end', text: dayLine(m, m.period.end) || m.title })
+          push(m.period.end, { m, type: 'end', ...label(m, m.period.end, true) })
         const len = diffDays(m.period.end, m.period.start)
         if (len > 1 && len <= 31) {
           let d = addDays(m.period.start, 1)
           while (d < m.period.end) {
-            push(d, { m, type: 'span', text: dayLine(m, d) || m.title })
+            push(d, { m, type: 'span', ...label(m, d, true) })
             d = addDays(d, 1)
           }
         }
@@ -546,7 +551,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
       const isS = date === bm.period.start
       const isE = date === bm.period.end
       // 제목은 시작날과 매주 첫 칸(일요일)에만 — 띠가 길어도 어느 주에서든 이름이 보인다
-      const btext = dayLine(bm, date) || (isS || new Date(date + 'T00:00').getDay() === 0 ? bm.title : '')
+      const btext = dayLine(bm, date) || (isS || new Date(date + 'T00:00').getDay() === 0 ? shortTitle(bm, date) : '')
       els.push(
         <span
           key={bm.id}
@@ -785,7 +790,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
                   key={j}
                   data-mid={e.m.id}
                   // 칸이 좁아 제목이 잘리는 건 어쩔 수 없다 — 마우스를 올리면 전체가 보이게
-                  title={e.text}
+                  title={e.full || e.text}
                   className={
                     'cal-ev ' +
                     TYPE[e.type][1] +
@@ -845,7 +850,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
                     openGhost(r)
                   }}
                 >
-                  {r.title}
+                  {shortName(r.title)}
                 </span>
               ))}
               {/* 체크한 미리 알림은 맨 아래 (체크 안 한 것은 맨 위에 그렸다) */}
@@ -995,7 +1000,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
               onClick={() => openGhost(r)}
             >
               <span className="badge ev-due">예정</span>
-              <span className="row-title">{r.title}</span>
+              <span className="row-title">{shortName(r.title)}</span>
               <span className="row-date">루틴</span>
             </div>
           ))}
@@ -1027,7 +1032,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
                 <span className="row-title">
                   {it.text}{' '}
                   <span className="muted-inline">
-                    {owner ? owner.title : it.routine.title} · {dd > 0 ? `D-${dd}` : dd === 0 ? '당일' : `${-dd}일 지남`}
+                    {owner ? shortTitle(owner, sel) : shortName(it.routine.title)} · {dd > 0 ? `D-${dd}` : dd === 0 ? '당일' : `${-dd}일 지남`}
                   </span>
                 </span>
               </div>

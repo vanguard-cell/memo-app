@@ -1267,33 +1267,14 @@ main {
   align-items: start;
 }
 
-/* 폰 보드: PC처럼 할일|진행중 두 열 나란히 (완료는 아래 접힌 목록).
-   상세는 kbf-detail로 두 열을 가로질러 전체 폭으로 열린다. */
-.kb-flat {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
+/* 폰 보드: 한 줄로 — 진행중 → 할일, 완료는 아래 접힌 목록 (2026-12-04, 예전 두 열은 제목이 서너 줄로 꺾였다).
+   카드는 평소 margin-bottom으로 띄우고, 두 번째 묶음 머리는 위를 조금 더 띄운다 */
 .kb-flat .kb-head {
-  margin: 0 0 2px;
+  margin: 0 2px 8px;
 }
 
-.kbf-cell {
-  min-width: 0;
-}
-
-.kbf-cell .kb-card {
-  margin: 0;
-  height: 100%;
-}
-
-.kbf-detail {
-  grid-column: 1 / -1;
-}
-
-.kbf-detail .detail-inline {
-  margin: 0;
+.kb-flat .kb-head ~ .kb-head {
+  margin-top: 18px;
 }
 
 .kbf-done {

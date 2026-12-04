@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import CalendarView from './CalendarView'
-import { memoStatus, fmtDate, fmtPeriod, diffDays, STATUS_LABEL, dueAnchor, dueBadge } from '../derive'
+import { memoStatus, fmtDate, fmtPeriod, diffDays, STATUS_LABEL, dueAnchor, dueBadge, shortTitle } from '../derive'
 import { completeMemo, reopenMemo, updateMemo, setDayOrder, alarmItems, addMemo } from '../store'
 import { todayStr, parse } from '../parser'
 import useIsNarrow from '../useIsNarrow'
@@ -63,6 +63,8 @@ function Card({ m, col, today, onOpen, dropCls, onCardOver, onCardLeave, onCardD
   const st = memoStatus(m)
   const badge = dueBadge(m, today)
   const chk = checkInfo(m)
+  // 이번 달 회차는 "— 12월분" 꼬리까지 떼고, 지난달에 밀린 회차는 "— 11월분"이 남는다
+  const short = shortTitle(m, today)
   const doneDate =
     st === 'done' && m.completedAt
       ? `${Number(m.completedAt.slice(5, 7))}.${Number(m.completedAt.slice(8, 10))}`
@@ -87,6 +89,8 @@ function Card({ m, col, today, onOpen, dropCls, onCardOver, onCardLeave, onCardD
       onDragLeave={onCardLeave}
       onDrop={onCardDrop}
       onClick={() => onOpen(m.id)}
+      // 카드엔 짧은 이름(루틴 회차) — 전체 이름은 마우스를 올리면·상세에서
+      title={short !== m.title ? m.title : undefined}
     >
       {/* D-배지(완료 카드는 완료 날짜)는 카드 우상단 고정(float) — 제목이 옆을 감아 흐른다.
           짧은 제목은 같은 줄, 긴 제목은 배지 아래로 자연스럽게 감겨서 배지가 혼자
@@ -94,7 +98,7 @@ function Card({ m, col, today, onOpen, dropCls, onCardOver, onCardLeave, onCardD
       <div className="kb-trow">
         {badge && <span className={'kb-badge ' + badge[0]}>{badge[1]}</span>}
         {doneDate && <span className="kb-done-date">완료 {doneDate}</span>}
-        <span className={'kb-title' + (m.title ? '' : ' kb-untitled')}>{m.title || '제목 없음'}</span>
+        <span className={'kb-title' + (m.title ? '' : ' kb-untitled')}>{short || '제목 없음'}</span>
       </div>
       {dayLine && <div className="kb-dayline">{dayLine.text}</div>}
       {/* 오늘 떠 있는 미리 알림 — 체크는 상세의 일정 칸이나 달력에서 (2026-09-15) */}
@@ -211,47 +215,35 @@ function BoardView({ memos, routines = [], dayOrder, onOpen, onCompose, renderDe
     reorderIn(col, data.id, target.id, cur ? cur.after : false)
   }
 
-  // 폰: PC처럼 할일|진행중 두 열 나란히 — 완료는 아래 접힌 목록.
-  // 열 이동은 체크(저절로 진행중)와 상세의 ✓ 완료로 (상태 버튼 줄은 2026-11-09 뺐다). 상세는 누른 카드 줄 아래 전체 폭으로.
+  // 폰: 한 줄로 — 진행중 → 할일 순서로 쌓고, 완료는 아래 접힌 목록 (2026-12-04, 사용자 승인 — UI 개선 3번).
+  // 예전 두 열(할일|진행중)은 반쪽 폭이라 제목이 서너 줄로 꺾였다. 2026-07-19에 세로로 쌓았다가
+  // 진행중이 할일 밑으로 밀려 안 보인다는 지적을 받은 적이 있어 **진행중을 맨 위에** 둔다.
+  // 열 이동은 체크(저절로 진행중)와 상세의 완료 동그라미로. 상세는 누른 카드 자리에서 펼쳐진다.
   if (narrow) {
-    const rows = Math.max(by.todo.length, by.active.length)
+    const section = (col, label) => (
+      <>
+        <div className="kb-head">
+          <span className={'badge st-' + col}>{label}</span>
+          <span className="kb-count">{by[col].length}</span>
+          {onCompose && <button className="kb-add" title="이 칸에 새 메모" onClick={() => onCompose(col)}>+</button>}
+        </div>
+        {by[col].map((m) => {
+          // 카드를 누르면 새 창이 아래 붙는 게 아니라, 카드 자리가 상세로 바뀐다 (제목 중복 방지)
+          const d = renderDetail ? renderDetail(m.id) : null
+          return (
+            <Fragment key={m.id}>
+              {d || <Card m={m} col={col} today={today} onOpen={onOpen} dropCls="" alarm={alarmBy.get(m.id)} />}
+            </Fragment>
+          )
+        })}
+      </>
+    )
     return (
       <div>
         <div className="kb-flat">
-          <div className="kb-head">
-            <span className="badge st-todo">할일</span>
-            <span className="kb-count">{by.todo.length}</span>
-            {onCompose && <button className="kb-add" title="이 칸에 새 메모" onClick={() => onCompose('todo')}>+</button>}
-          </div>
-          <div className="kb-head">
-            <span className="badge st-active">진행중</span>
-            <span className="kb-count">{by.active.length}</span>
-            {onCompose && <button className="kb-add" title="이 칸에 새 메모" onClick={() => onCompose('active')}>+</button>}
-          </div>
-          {rows === 0 && (
-            <div className="empty small" style={{ gridColumn: '1 / -1' }}>
-              할일·진행중 메모가 없습니다
-            </div>
-          )}
-          {Array.from({ length: rows }, (_, i) => {
-            const L = by.todo[i]
-            const R = by.active[i]
-            // 카드를 누르면 새 창이 아래 붙는 게 아니라, 카드 자리가 상세로 바뀐다 (제목 중복 방지)
-            const Ld = L && renderDetail ? renderDetail(L.id) : null
-            const Rd = R && renderDetail ? renderDetail(R.id) : null
-            return (
-              <Fragment key={(L && L.id) || (R && R.id) || i}>
-                <div className="kbf-cell">
-                  {L && !Ld && <Card m={L} col="todo" today={today} onOpen={onOpen} dropCls="" alarm={alarmBy.get(L.id)} />}
-                </div>
-                <div className="kbf-cell">
-                  {R && !Rd && <Card m={R} col="active" today={today} onOpen={onOpen} dropCls="" alarm={alarmBy.get(R.id)} />}
-                </div>
-                {Ld && <div className="kbf-detail">{Ld}</div>}
-                {Rd && <div className="kbf-detail">{Rd}</div>}
-              </Fragment>
-            )
-          })}
+          {section('active', '진행중')}
+          {section('todo', '할일')}
+          {by.todo.length + by.active.length === 0 && <div className="empty small">할일·진행중 메모가 없습니다</div>}
         </div>
         <button className="tlv-fold" onClick={() => setShowDone((v) => !v)}>
           완료 {by.done.length}건 {showDone ? '접기 ▴' : '펼치기 ▾'}
