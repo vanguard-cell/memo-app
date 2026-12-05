@@ -6427,3 +6427,14 @@ main {
     font-weight: 700;
   }
 }
+
+/* 아주 좁은 폰(아이폰 SE 등 360px 미만) — 위쪽 아이콘이 여섯 개(종 추가, 2026-12-05)라 "My Log"가 눌리지 않게 조금 좁힌다 */
+@media (max-width: 359px) {
+  .ptabs {
+    gap: 0;
+  }
+
+  .ptab {
+    width: 36px;
+  }
+}

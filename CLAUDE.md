@@ -36,7 +36,7 @@
 - `src/components/` — MemoDetail(상세 패널), ScheduleFields(일정 칸·반복·미리 알림), Timeline(진행 기록), FileSection(파일 첨부), TagSuggest(`[` 말머리), ErrorBoundary, Login, SendToDateBtn.
 - 그 밖: `areas.js`(분야 목록·추정 `guessArea`), `parser.js`(날짜 유틸·인식), `derive.js`(상태·날짜 표시), `schedule.js`(일정 계산·`splitTime`·`weeklyAhead`), `importXlsx.js`(엑셀 가져오기), `macro.js`(거시경제 일정), `holidays.js`, `files.js`, `supabase.js`, `useIsNarrow.js`(폰 판정, <900px).
 - 상태는 자동 파생: 할일 → 진행중(체크가 하나라도 됨) → 완료. status 필드는 'open'/'done'만.
-- 서버: Supabase (memos·app_state 테이블, RLS 본인 것만, Storage 버킷 'files'). 배포: main 푸시 → GitHub Actions → https://vanguard-cell.github.io/memo-app/
+- 서버: Supabase (memos·app_state·push_subs 테이블, RLS 본인 것만, Storage 버킷 'files', 함수 `supabase/functions/morning-digest` + pg_cron 매일 7:30 아침 알림 — 개발노트 `아침 알림`). 배포: main 푸시 → GitHub Actions → https://vanguard-cell.github.io/memo-app/ (함수는 따로 — 관리 API로 올린다)
 - 루틴 = **정의**(`state.routines`)와 **회차**(그냥 메모, `routineId`+`ym`)를 나눈 구조. 회차는 이번 달 것만 만든다. 자세한 규칙은 개발노트의 `루틴` 항목들.
 
 ## 재도입 금지 (사용자가 빼라고 한 것)
@@ -58,4 +58,4 @@
 
 - **보고서 원본 만들기 3단계 (2026-11-06 중간점검, 사용자: "크게크게 가져가자")**: 1단계 기반(체크한 날·분야·법정 의무 루틴 완료) → 2단계 대장(표)·금액·합치기 → 3단계 주간보고 초안·연말 업무성과표. 결과·계획은 개발노트 `보고서 중간점검`. 보고서 양식은 [양식/README.md](양식/README.md)(회사 문서는 커밋 금지).
 - UI 재편(노션 모티브, "프로그램 같은 느낌"): [UI재편-스펙.md](UI재편-스펙.md).
-- 3단계(예정): PWA 폰 푸시 알림.
+- PWA 폰 푸시 알림 → **아침 알림**으로 시작 (2026-12-05). 다음 후보: 시간 정해진 일 직전 알림 등.

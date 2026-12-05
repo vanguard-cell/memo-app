@@ -18,6 +18,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import MiniCal from './components/MiniCal'
 import { requestCalJump } from './calJump'
 import { ICONS } from './icons'
+import { pushSupport, pushIsOn, enablePush, disablePush } from './push'
 
 // 화면은 하나(메모) — 오늘 탭은 2026-07-15 요약 타일로 흡수, 달력 탭은 메모탭 보기로 흡수,
 // 점검탭은 2026-07-14 제거(데이터는 store·서버 보존, 반복 기한 변환 예정).
@@ -110,6 +111,39 @@ export default function App() {
   // 루틴·보관 메뉴 옆 숫자(안 끝난 루틴 수·남은 체크 수)는 2026-11-09 사용자 요청으로 없앴다 — 재도입 금지
   const narrow = useIsNarrow()
   const updateReady = useUpdateReady()
+  // 아침 알림 — 폰 위쪽 종 아이콘 (2026-12-05). note = 몇 초 뜨는 한 줄 안내(팝업 아님)
+  const [pushOn, setPushOn] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [note, setNote] = useState('')
+  const noteTimer = useRef(null)
+  useEffect(() => {
+    pushIsOn().then(setPushOn).catch(() => {})
+  }, [])
+  function showNote(t) {
+    clearTimeout(noteTimer.current)
+    setNote(t)
+    noteTimer.current = setTimeout(() => setNote(''), 6000)
+  }
+  function togglePush() {
+    if (pushBusy) return
+    const sup = pushSupport()
+    if (sup === 'install') return showNote('알림은 홈 화면 앱에서 켤 수 있어요 — 공유 버튼 → 홈 화면에 추가')
+    if (sup !== 'ok') return showNote('이 브라우저는 알림을 받을 수 없어요')
+    setPushBusy(true)
+    // enablePush는 누른 자리에서 바로 — 아이폰은 그래야 허락 창을 띄운다
+    const job = pushOn ? disablePush() : enablePush()
+    job
+      .then(() => {
+        setPushOn(!pushOn)
+        showNote(pushOn ? '아침 알림을 껐습니다' : '매일 아침 7:30에 알려드려요 — 지금 한 번 보냈어요')
+      })
+      .catch((e) => {
+        if (e && e.message === 'denied') showNote('알림이 막혀 있어요 — 설정 → 알림에서 이 앱을 허용해 주세요')
+        else if (e && e.message === 'dismissed') showNote('알림 허용을 누르면 켜집니다')
+        else showNote('알림을 켜지 못했어요 — 잠시 뒤 다시 눌러 주세요')
+      })
+      .finally(() => setPushBusy(false))
+  }
   const today = useToday()
   const open = memos.find((m) => m.id === openId)
   // 지금 보고 있는 화면 — 화면별 안전장치(ErrorBoundary)의 key로 쓴다.
@@ -491,6 +525,17 @@ export default function App() {
                   {n > 0 && <span className="ptab-n">{n}</span>}
                 </button>
               ))}
+              {hasSupabase && auth.loggedIn && (
+                <button
+                  className={'ptab' + (pushOn ? ' on' : '')}
+                  title={pushOn ? '아침 알림 켜짐 (7:30) — 누르면 끕니다' : '아침 알림 받기'}
+                  aria-label={pushOn ? '아침 알림 끄기' : '아침 알림 받기'}
+                  aria-pressed={pushOn}
+                  onClick={togglePush}
+                >
+                  {ICONS.bell}
+                </button>
+              )}
               <button className="ptab" title="백업" aria-label="백업" onClick={downloadBackup}>
                 {ICONS.backup}
               </button>
@@ -538,6 +583,11 @@ export default function App() {
         )}
         </ErrorBoundary>
       </div>
+      {note && (
+        <div className="undo-bar" role="status">
+          <span>{note}</span>
+        </div>
+      )}
       {/* 하단 상태줄 — 엑셀식: 건수 + 동기화 상태 (PC 전용, 2026-07-30 시안) */}
       {!narrow && (
         <div className="statusbar">

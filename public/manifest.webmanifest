@@ -1,8 +1,10 @@
 {
   "name": "내 기록",
   "short_name": "내 기록",
+  "id": "./",
   "start_url": "./",
-  "display": "browser",
+  "scope": "./",
+  "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
