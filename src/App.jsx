@@ -15,6 +15,8 @@ import TrashView from './views/TrashView'
 import KeepView from './views/KeepView'
 import RoutineView from './views/RoutineView'
 import ErrorBoundary from './components/ErrorBoundary'
+import MiniCal from './components/MiniCal'
+import { requestCalJump } from './calJump'
 import { ICONS } from './icons'
 
 // 화면은 하나(메모) — 오늘 탭은 2026-07-15 요약 타일로 흡수, 달력 탭은 메모탭 보기로 흡수,
@@ -363,6 +365,23 @@ export default function App() {
           }}
         >
           <div className="brand">내 기록</div>
+          {/* 검색칸(= 새 메모 칸) 자리 — 메모 화면이 여기에 그려 넣는다(MemosView의 portal).
+              루틴·보관·휴지통을 볼 땐 같은 모양의 버튼 — 누르면 메모 화면으로 가서 커서가 칸에 (2026-12-05, A안) */}
+          <div id="side-search" className="side-search" />
+          {screen !== 'memo' && (
+            <button className="side-search-ph" onClick={backToMemo}>
+              검색 · 새 메모
+            </button>
+          )}
+          {/* 작은 달력 — 날짜를 누르면 메모 화면의 달력이 그 날로 */}
+          <MiniCal
+            memos={memos}
+            today={today}
+            onPick={(date) => {
+              if (screen !== 'memo') backToMemo()
+              requestCalJump(date)
+            }}
+          />
           <button
             className={'stab' + (!showKeep && !showTrash && !showRoutine ? ' on' : '')}
             onClick={backToMemo}

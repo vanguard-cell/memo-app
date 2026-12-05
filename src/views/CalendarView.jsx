@@ -12,6 +12,7 @@ import MemoDetail from '../components/MemoDetail'
 import useIsNarrow from '../useIsNarrow'
 import { subscribeMacro, getMacro, macroByDate } from '../macro'
 import { weeklyAhead } from '../schedule'
+import { takeCalJump } from '../calJump'
 
 // 메모 조각을 다른 날짜로 — 드래그와 "이동" 버튼이 같이 쓴다.
 // 기한→기한 이동 / 시작·만기 조각→그쪽 끝만 / 중간(기간) 조각→기간 전체 평행이동
@@ -55,7 +56,7 @@ const dayLine = (m, date) => {
 }
 
 // 메모탭의 "달력" 보기. memos = 검색이 적용된 목록(달력에도 필터가 먹는다).
-export default function CalendarView({ memos, routines = [], dayOrder, onOpen, renderDetail, filtered, onDay, newRef }) {
+export default function CalendarView({ memos, routines = [], dayOrder, onOpen, renderDetail, filtered, onDay, newRef, headExtra }) {
   const narrow = useIsNarrow()
   const t = new Date()
   const [y, setY] = useState(t.getFullYear())
@@ -237,6 +238,24 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
     setSel(date)
     setLocalOpenId(null)
   }
+
+  // 왼쪽 메뉴의 작은 달력에서 누른 날로 — 그 달로 넘기고 그 날을 고른다 (2026-12-05, A안).
+  // 달력이 막 뜬 참이면(다른 보기·화면에서 왔으면) 뜨자마자 맡겨 둔 날을 가져간다.
+  const selectRef = useRef(selectDay)
+  selectRef.current = selectDay
+  useEffect(() => {
+    const go = () => {
+      const d = takeCalJump()
+      if (!d) return
+      setY(Number(d.slice(0, 4)))
+      setMo(Number(d.slice(5, 7)) - 1)
+      setPick(null)
+      selectRef.current(d)
+    }
+    go()
+    window.addEventListener('cal-jump', go)
+    return () => window.removeEventListener('cal-jump', go)
+  }, [])
 
   // PC: 우측 칸은 [닫힘 → 목록 → 상세] 3단계. 빈 곳 클릭·Esc는 한 단계씩 물러난다
   // (상세 → 목록 → 닫힘). 달력 칸·항목·우측 칸 안쪽을 누른 건 후퇴가 아니다.
@@ -679,6 +698,15 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
         >
           오늘
         </button>
+        {/* PC: 칸의 점 색 풀이 + 보기 고르기 아이콘 (검색칸이 왼쪽 메뉴로 가서 위쪽 줄이 없다, 2026-12-05 A안) */}
+        {!narrow && (
+          <span className="cal-legend" aria-hidden="true">
+            <span className="lg lg-due">예정</span>
+            <span className="lg lg-doing">진행중</span>
+            <span className="lg lg-tent">루틴 자리</span>
+          </span>
+        )}
+        {!narrow && headExtra}
       </div>
       {pick && (
         <div className="cal-pick">

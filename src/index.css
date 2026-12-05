@@ -5782,3 +5782,378 @@ main {
     font-size: var(--fs-base);
   }
 }
+
+/* ==========================================================================
+   A안 — 흰 바탕 + 회색 메뉴, 세 칸 고정 (2026-12-05, 사용자: "A가 깔끔하네 … 디벨롭하기 전이 나은듯 배포해볼래?")
+   시안: 개발노트 `A안`. **PC 전용** — 폰은 "A 폰은 별로"라 지금 그대로 둔다(이 블록은 전부 min-width: 900px).
+   ① 왼쪽 메뉴: 회색 바탕 + 맨 위 검색칸(MemosView가 portal로 그려 넣음) + 작은 달력(MiniCal)
+   ② 달력 칸: 색 상자 대신 "색 점 + 한 줄 글씨" — 점 색이 종류(예정·진행중·마감·기간), 빈 동그라미는 루틴 자리
+   ③ 달력 오른쪽 칸: 그날 목록이 위, 상세가 아래 (예전엔 상세가 목록을 덮었다)
+   ========================================================================== */
+@media (min-width: 900px) {
+  :root {
+    --side-bg: #f5f6f8;
+    --side-on: #e6e8ec;
+  }
+
+  /* ① 왼쪽 메뉴 */
+  .sidenav {
+    background: var(--side-bg);
+    padding-top: 22px;
+    gap: 2px;
+  }
+
+  .sidenav .brand {
+    padding: 0 8px 12px;
+  }
+
+  .stab:hover {
+    background: rgba(31, 35, 41, 0.05);
+  }
+
+  .stab.on {
+    background: var(--side-on);
+  }
+
+  .sfoot-ic:hover {
+    background: rgba(31, 35, 41, 0.06);
+  }
+
+  .side-search:empty {
+    display: none;
+  }
+
+  .side-search,
+  .side-search-ph {
+    margin-bottom: 14px;
+  }
+
+  .side-search .mv-searchwrap {
+    width: 100%;
+  }
+
+  .side-search .mv-search,
+  .side-search-ph {
+    width: 100%;
+    height: 34px;
+    font-size: var(--fs-sm);
+    padding: 0 28px 0 30px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa1a9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") 9px center no-repeat;
+  }
+
+  .side-search .mv-search:focus {
+    border-color: var(--blue-strong);
+  }
+
+  .side-search-ph {
+    display: block;
+    text-align: left;
+    color: var(--faint);
+  }
+
+  .side-search-ph:hover {
+    background-color: var(--card);
+    border-color: var(--border-hover);
+  }
+
+  /* 검색칸 밑 "＋ ‘…’ 새 메모로 추가" — 메뉴 폭이 좁아 두 줄로 */
+  .side-search .mv-new {
+    margin: 6px 0 0;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    padding: 7px 9px;
+    font-size: var(--fs-sm);
+  }
+
+  .side-search .mv-new-t {
+    white-space: normal;
+    word-break: break-all;
+  }
+
+  .side-search .mv-new-k {
+    flex-basis: 100%;
+    white-space: normal;
+    font-size: var(--fs-label);
+  }
+
+  /* 작은 달력 */
+  .minical {
+    margin: 0 0 16px;
+    padding: 0 2px;
+  }
+
+  .minical-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 0 4px 4px;
+  }
+
+  .minical-title {
+    flex: 1;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  .minical-nav {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    border-radius: 6px;
+  }
+
+  .minical-nav:hover {
+    background: rgba(31, 35, 41, 0.06);
+    color: var(--text);
+  }
+
+  .minical-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 1px;
+    text-align: center;
+  }
+
+  .minical-dow {
+    font-size: 10px;
+    line-height: 20px;
+    color: var(--faint);
+  }
+
+  .minical-day {
+    height: 23px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    font-size: var(--fs-label);
+    color: var(--muted);
+  }
+
+  .minical-day:hover {
+    background: rgba(31, 35, 41, 0.07);
+  }
+
+  .minical-dow.sun,
+  .minical-day.sun {
+    color: var(--red);
+  }
+
+  .minical-dow.sat,
+  .minical-day.sat {
+    color: var(--blue);
+  }
+
+  .minical-day.busy {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .minical-day.busy.sun {
+    color: var(--red);
+  }
+
+  .minical-day.busy.sat {
+    color: var(--blue);
+  }
+
+  .minical-day.now,
+  .minical-day.now:hover {
+    background: var(--blue-strong);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* 달력 외 보기(보드·표·타임라인)의 위쪽 줄 — 보기 이름 + 보기 고르기 아이콘 */
+  .mv-head.mv-head-pc {
+    min-height: 38px;
+  }
+
+  .mv-head-pc .mv-title {
+    flex: 1;
+    font-size: var(--fs-title);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  /* ② 달력 머리줄: "2026년 12월 ‹ › 오늘 ······ 점 풀이 [보기]" */
+  .cal-head {
+    margin-bottom: 14px;
+  }
+
+  .cal-head .cal-title {
+    order: -1;
+    min-width: 0;
+    padding: 4px 6px;
+    margin-right: 4px;
+  }
+
+  .cal-head .cal-today-btn {
+    margin-left: 4px;
+  }
+
+  .cal-legend {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .cal-legend .lg::before,
+  .cal-ev::before {
+    content: '';
+    display: inline-block;
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: 1px;
+    background: var(--dot, var(--faint));
+  }
+
+  .cal-head .mv-view {
+    margin-bottom: 0;
+    margin-left: 6px;
+  }
+
+  .lg-due,
+  .cal-ev.ev-due {
+    --dot: var(--amber-strong);
+  }
+
+  .cal-ev.ev-end {
+    --dot: var(--red-strong);
+  }
+
+  .cal-ev.ev-span {
+    --dot: var(--purple);
+  }
+
+  .lg-doing,
+  .cal-ev.ev-doing {
+    --dot: var(--teal-strong);
+  }
+
+  /* 칸 안 줄 — 바탕색을 빼고 진한 글씨 + 앞에 점. 줄 높이(20px = --cal-row)는 그대로 */
+  .cal-ev,
+  .cal-ev.ev-doing,
+  .cal-ev.ev-span {
+    background: transparent;
+    color: var(--text);
+  }
+
+  .cal-ev:hover {
+    box-shadow: none;
+    background: var(--fill);
+  }
+
+  /* 루틴이 자동으로 잡아둔 자리 — 빈 동그라미 + 흐린 글씨 (예전 PC의 점선 상자 대신) */
+  .cal-ev.ev-tent {
+    border: none;
+    padding: 1px 4px;
+    opacity: 1;
+    color: var(--muted);
+  }
+
+  .lg-tent::before,
+  .cal-ev.ev-tent::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--dot, var(--faint));
+  }
+
+  .lg-tent {
+    --dot: var(--amber-strong);
+  }
+
+  /* 완료 — 회색 점 + 회색 취소선 */
+  .cal-ev.ev-done {
+    background: transparent;
+    color: var(--faint);
+    --dot: #c9ced4;
+  }
+
+  .cal-ev.ev-done::before {
+    box-shadow: none;
+    background: var(--dot);
+  }
+
+  /* 거시경제 일정 — 작은 회색 네모 + 흐린 글씨 (왼쪽 막대 대신) */
+  .cal-ev.ev-macro {
+    background: transparent;
+    border-left: none;
+    border-radius: 5px;
+    color: var(--muted);
+  }
+
+  .cal-ev.ev-macro::before {
+    border-radius: 1px;
+    background: #c3c8cf;
+  }
+
+  /* 미리 알림 — 체크박스가 점 노릇을 한다 */
+  .cal-ev.ev-alarm {
+    background: transparent;
+    color: var(--blue);
+  }
+
+  .cal-ev.ev-alarm::before {
+    display: none;
+  }
+
+  .cal-ev.ev-alarm.ev-done {
+    background: transparent;
+  }
+
+  /* 고른 날 — 옅은 파랑 바탕 + 테두리 */
+  .cal-cell.cal-sel {
+    background: #f4f7fe;
+  }
+
+  /* 검색칸이 메뉴로 가서 위쪽 줄이 없어진 만큼 달력·오른쪽 칸을 아래로 늘린다
+     (상단 여백 26 + 하단 상태줄 26 + 아래 숨통 30) */
+  .cal-split .cal-left {
+    height: calc(100vh / var(--zoom) - 82px);
+  }
+
+  .cal-split .cal-right {
+    top: 26px;
+    height: calc(100vh / var(--zoom) - 82px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cal-split .cal-right > .cal-detail {
+    flex: 0 1 auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  /* ③ 상세가 열리면: 목록은 위에 줄여서(넘치면 그 안에서 스크롤), 상세는 그 아래 칸을 다 쓴다 */
+  .cal-split .cal-right:has(> .detail) > .cal-detail {
+    flex: 0 0 auto;
+    max-height: 34%;
+    padding-bottom: 4px;
+  }
+
+  .cal-split .cal-right > .detail {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 12px;
+    padding: 18px 4px 24px;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    z-index: auto;
+    animation: panel-fade-in 160ms ease-out;
+  }
+}

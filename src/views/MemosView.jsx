@@ -1,5 +1,7 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import CalendarView from './CalendarView'
+import { peekCalJump } from '../calJump'
 import { memoStatus, fmtDate, fmtPeriod, diffDays, STATUS_LABEL, dueAnchor, dueBadge, shortTitle } from '../derive'
 import { completeMemo, reopenMemo, updateMemo, setDayOrder, alarmItems, addMemo } from '../store'
 import { todayStr, parse } from '../parser'
@@ -868,19 +870,35 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
     localStorage.setItem('memo-view', v)
   }
 
+  // PC: 검색칸(= 새 메모 칸)은 왼쪽 메뉴 맨 위에 산다 (2026-12-05, A안 — 사용자: "A가 깔끔하네").
+  // 상태·Enter 처리는 여기 그대로 두고 그리는 자리만 메뉴의 #side-search로 옮긴다(portal).
+  // 폰은 지금처럼 화면 위쪽 줄.
+  const narrow = useIsNarrow()
+  const [sideSlot, setSideSlot] = useState(null)
+  // layout effect — 화면에 그리기 전에 자리를 찾아서, 위쪽 줄에 검색칸이 한 번 번쩍 뜨지 않게
+  useLayoutEffect(() => {
+    setSideSlot(narrow ? null : document.getElementById('side-search'))
+  }, [narrow])
+
+  // 메뉴의 작은 달력에서 날짜를 누르면 달력 보기로 (그 날로 가는 건 CalendarView가 한다)
+  useEffect(() => {
+    const on = () => {
+      if (peekCalJump()) pick('calendar')
+    }
+    on()
+    window.addEventListener('cal-jump', on)
+    return () => window.removeEventListener('cal-jump', on)
+  }, [])
+
   // 보드에는 보관 메모가 안 나오므로, 검색 중이면 걸린 것들을 아래에 따로 보여준다
   const keepHits = view === 'board' && words.length ? list.filter((m) => memoStatus(m) === 'keep') : []
 
-  return (
-    <div className="view">
-      {/* 위쪽 한 줄: 검색칸(= 새 메모 칸) + 보기 고르기 아이콘 (2026-11-09 — 그전엔 왼쪽에 밑줄 탭 넷과
-          분야 거르기 칸이 있었다) */}
-      <div className="mv-head">
-        {/* 검색칸 오른쪽 × — 한 번에 지운다. 폰은 한 글자씩 지우기가 특히 번거롭다 (2026-08-07).
-            지운 뒤에도 커서를 칸에 남겨둬서 키보드가 닫히지 않고 바로 다시 칠 수 있다.
-            Enter = 새 메모는 form 제출로 받는다 (2026-11-09, 사용자: "엔터치면 바로 저장되게").
-            keydown의 Enter는 한글을 치던 중이면 첫 번째가 글자 맺기로 먹혀서(특히 폰) 두 번 눌러야 했다 —
-            form 제출은 브라우저가 글자를 맺은 뒤 한 번만 보내준다(검색 사이트들이 쓰는 길). */}
+  /* 검색칸 오른쪽 × — 한 번에 지운다. 폰은 한 글자씩 지우기가 특히 번거롭다 (2026-08-07).
+     지운 뒤에도 커서를 칸에 남겨둬서 키보드가 닫히지 않고 바로 다시 칠 수 있다.
+     Enter = 새 메모는 form 제출로 받는다 (2026-11-09, 사용자: "엔터치면 바로 저장되게").
+     keydown의 Enter는 한글을 치던 중이면 첫 번째가 글자 맺기로 먹혀서(특히 폰) 두 번 눌러야 했다 —
+     form 제출은 브라우저가 글자를 맺은 뒤 한 번만 보내준다(검색 사이트들이 쓰는 길). */
+  const searchForm = (
         <form
           className="mv-searchwrap"
           autoComplete="off"
@@ -903,7 +921,7 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
                 setQ('')
               }
             }}
-            placeholder="검색하거나 새 메모 쓰기 (Enter)"
+            placeholder={sideSlot ? '검색 · 새 메모' : '검색하거나 새 메모 쓰기 (Enter)'}
           />
           {q && (
             <button
@@ -921,17 +939,50 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
             </button>
           )}
         </form>
-        <ViewPicker view={view} onPick={pick} />
-      </div>
-      {draft && (
-        <button className="mv-new" onClick={addFromSearch}>
-          <span className="mv-new-plus">＋</span>
-          <span className="mv-new-t">‘{draft.title}’ 새 메모로 추가</span>
-          <span className="mv-new-k">
-            {draftWhen(draft, today)} · {list.length ? `비슷한 메모 ${list.length}건 ↓` : '같은 메모 없음'}
-            <span className="mv-new-enter"> · Enter</span>
-          </span>
-        </button>
+  )
+  const newLine = draft && (
+    <button className="mv-new" onClick={addFromSearch}>
+      <span className="mv-new-plus">＋</span>
+      <span className="mv-new-t">‘{draft.title}’ 새 메모로 추가</span>
+      <span className="mv-new-k">
+        {draftWhen(draft, today)} · {list.length ? `비슷한 메모 ${list.length}건 ↓` : '같은 메모 없음'}
+        <span className="mv-new-enter"> · Enter</span>
+      </span>
+    </button>
+  )
+  const picker = <ViewPicker view={view} onPick={pick} />
+  const viewLabel = (VIEWS.find(([id]) => id === view) || VIEWS[0])[1]
+
+  return (
+    <div className="view">
+      {sideSlot ? (
+        <>
+          {createPortal(
+            <div className="side-search-in">
+              {searchForm}
+              {newLine}
+            </div>,
+            sideSlot
+          )}
+          {/* PC 위쪽 줄 — 검색칸이 메뉴로 갔으니 보기 이름 + 보기 고르기 아이콘만.
+              달력은 이 줄 없이 달력 머리줄(‹ 12월 › 오늘) 끝에 아이콘을 붙인다 */}
+          {view !== 'calendar' && (
+            <div className="mv-head mv-head-pc">
+              <span className="mv-title">{viewLabel}</span>
+              {picker}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {/* 위쪽 한 줄: 검색칸(= 새 메모 칸) + 보기 고르기 아이콘 (2026-11-09 — 그전엔 왼쪽에 밑줄 탭 넷과
+              분야 거르기 칸이 있었다). 폰과, PC에서 메뉴 자리를 찾기 전 첫 순간 */}
+          <div className="mv-head">
+            {searchForm}
+            {picker}
+          </div>
+          {newLine}
+        </>
       )}
       {view === 'board' && <BoardView memos={list} routines={routines} dayOrder={dayOrder} onOpen={onOpen} onCompose={onCompose} renderDetail={renderDetail} />}
       {view === 'calendar' && (
@@ -944,6 +995,7 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
           filtered={words.length > 0}
           onDay={setCalDay}
           newRef={calNew}
+          headExtra={sideSlot ? picker : null}
         />
       )}
       {view === 'table' && (
