@@ -5560,9 +5560,10 @@ main {
    ========================================================================== */
 .kp-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 
 .kp-top b {
@@ -5571,9 +5572,10 @@ main {
 
 .kp-new {
   display: flex;
+  flex-basis: 100%;
   gap: 6px;
   max-width: 520px;
-  margin-bottom: 14px;
+  margin-top: 2px;
 }
 
 .kp-input {
@@ -5670,12 +5672,35 @@ main {
   padding: 3px 0;
   font-size: var(--fs-base);
   line-height: 1.45;
+}
+
+/* 체크는 네모 칸만, 글자는 누르면 고치기 (2026-12-05 — 글자를 눌러도 체크되던 것 고침) */
+.kp-check {
+  display: flex;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
-.kp-line input {
-  flex-shrink: 0;
+.kp-line input[type='checkbox'] {
   margin: 3px 0 0;
+  cursor: pointer;
+}
+
+.kp-text {
+  flex: 1;
+  min-width: 0;
+  cursor: text;
+  border-radius: 4px;
+}
+
+.kp-text:hover {
+  background: var(--fill, #f2f3f5);
+}
+
+.kp-edit {
+  flex: 1;
+  padding: 0 4px;
+  line-height: 1.45;
 }
 
 .kp-line span {
@@ -5766,10 +5791,28 @@ main {
     padding: 0;
   }
 
-  .kp-line input {
+  .kp-check {
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    margin-left: -10px;
+  }
+
+  .kp-line input[type='checkbox'] {
     width: 20px;
     height: 20px;
     margin: 0;
+  }
+
+  .kp-text {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+  }
+
+  .kp-edit {
+    min-height: 36px;
   }
 
   .kp-fold {
@@ -5785,7 +5828,7 @@ main {
 
 /* ==========================================================================
    A안 — 흰 바탕 + 회색 메뉴, 세 칸 고정 (2026-12-05, 사용자: "A가 깔끔하네 … 디벨롭하기 전이 나은듯 배포해볼래?")
-   시안: 개발노트 `A안`. **PC 전용** — 폰은 "A 폰은 별로"라 지금 그대로 둔다(이 블록은 전부 min-width: 900px).
+   시안: 개발노트 `A안`. **PC 전용**(이 블록은 전부 min-width: 900px) — 폰은 맨 끝 `A안 — 폰` 블록.
    ① 왼쪽 메뉴: 회색 바탕 + 맨 위 검색칸(MemosView가 portal로 그려 넣음) + 작은 달력(MiniCal)
    ② 달력 칸: 색 상자 대신 "색 점 + 한 줄 글씨" — 점 색이 종류(예정·진행중·마감·기간), 빈 동그라미는 루틴 자리
    ③ 달력 오른쪽 칸: 그날 목록이 위, 상세가 아래 (예전엔 상세가 목록을 덮었다)
@@ -6155,5 +6198,231 @@ main {
     border-radius: 0;
     z-index: auto;
     animation: panel-fade-in 160ms ease-out;
+  }
+
+  /* ④ 루틴·보관 화면 머리줄 — 메모 화면의 "보드" 줄과 같은 모양: 화면 이름(굵게) + 오른쪽 도구, 밑에 선 하나 */
+  .rt-head,
+  .kp-top {
+    align-items: center;
+    min-height: 38px;
+    padding-bottom: 8px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rt-heading,
+  .kp-top b {
+    font-size: var(--fs-title);
+    font-weight: 700;
+    margin-right: 8px;
+  }
+
+  .rt-year {
+    min-width: 0;
+    padding: 0 4px;
+    font-size: var(--fs-base);
+  }
+
+  .kp-top .kb-count {
+    font-size: var(--fs-sm);
+    color: var(--faint);
+  }
+
+  .kp-new {
+    flex-basis: 380px;
+    margin: 0 0 0 auto;
+  }
+
+  .kp-new .kp-input,
+  .kp-new button {
+    height: 32px;
+  }
+}
+
+/* ==========================================================================
+   A안 — 폰 (2026-12-05, 사용자: "폰도 바꾸고 PC화면 루틴/보관화면도 알맞게 정리해서")
+   처음 A 시안의 폰(위쪽 한 주 줄 + 아래 탭)은 "별로"였다 — 그래서 **짜임은 지금 폰 그대로**
+   (달력 + 그날 목록, 한 줄 보드, 위쪽 아이콘 줄) 두고 옷만 PC A와 맞춘다:
+   ① 위쪽 = PC 메뉴처럼 연회색 띠 (제목·아이콘 줄 + 메모 화면이면 검색 줄), 검색칸은 흰 상자
+   ② 달력 머리 "2026년 12월 ······ ‹ › 오늘", 고른 날은 옅은 파랑
+   ③ 칸의 색 막대 = PC 칸의 점 색 (예정 주황·끝 빨강·기간 보라·진행중 청록·완료 회색·루틴 자리 빈 막대)
+   폰 규칙(누르는 것 40px·입력 16px·hover 금지)은 위 `폰 화면 정리` 그대로 따른다.
+   ========================================================================== */
+@media (max-width: 899px) {
+  /* ① 위쪽 연회색 띠 — .app 좌우 여백(14px)만큼 물고 나가 화면 끝까지 */
+  .app {
+    padding-top: 0;
+  }
+
+  .topbar {
+    margin: 0 -14px 16px;
+    padding: 12px 14px 8px;
+    background: #f5f6f8;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* 메모 화면: 띠가 검색 줄까지 이어진다 (선은 검색 줄 밑으로) */
+  .workarea:has(.mv-head) .topbar {
+    margin-bottom: 0;
+    border-bottom: none;
+  }
+
+  .mv-head {
+    margin: 0 -14px 16px;
+    padding: 2px 14px 12px;
+    gap: 8px;
+    background: #f5f6f8;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mv-head .mv-searchwrap {
+    margin-bottom: 0;
+  }
+
+  .mv-head .mv-search {
+    min-height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--card);
+  }
+
+  .mv-head .mv-view {
+    margin-bottom: 0;
+  }
+
+  .mv-head .mv-view-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--card);
+  }
+
+  /* 지금 보는 화면(루틴·보관·휴지통) — PC 메뉴처럼 회색으로 눌린 모양 */
+  .ptab.on {
+    background: #e6e8ec;
+    color: var(--text);
+  }
+
+  /* ② 달력 머리: 달 이름이 왼쪽, ‹ › 오늘은 오른쪽에 모아서 */
+  .cal-head {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .cal-head .cal-title {
+    order: -1;
+    min-width: 0;
+    margin-right: auto;
+    padding-left: 2px;
+    text-align: left;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .cal-head .cal-today-btn {
+    margin-left: 0;
+  }
+
+  .cal-head > button:not(.cal-title) {
+    min-width: 40px;
+  }
+
+  .cal-cell.cal-sel {
+    background: #f4f7fe;
+  }
+
+  /* ③ 색 막대 = PC 점 색. 순서가 곧 우선순위: 예정 < 끝 < 기간 < 진행중 < 완료 < 루틴 자리 */
+  .cal-ev {
+    --bar: #c3c8cf;
+    background: var(--bar);
+    border-radius: 3px;
+    opacity: 1;
+  }
+
+  .cal-ev.ev-due {
+    --bar: var(--amber-strong);
+  }
+
+  .cal-ev.ev-start {
+    --bar: var(--teal-strong);
+  }
+
+  .cal-ev.ev-end {
+    --bar: var(--red-strong);
+  }
+
+  .cal-ev.ev-span {
+    --bar: #a99de3;
+    opacity: 1;
+  }
+
+  .cal-ev.ev-hist {
+    --bar: #cfc9b8;
+  }
+
+  .cal-ev.ev-doing {
+    --bar: var(--teal-strong);
+  }
+
+  .cal-ev.ev-alarm {
+    --bar: #8fb0f0;
+  }
+
+  .cal-ev.ev-macro {
+    --bar: #d5d9de;
+    border-left: none;
+  }
+
+  .cal-ev.ev-done,
+  .cal-ev.ev-alarm.ev-done {
+    --bar: #dde0e4;
+  }
+
+  /* 루틴이 잡아둔 자리 — 속이 빈 막대 (PC의 빈 동그라미). 흐리게 하던 것(opacity)은 뺀다 */
+  .cal-ev.ev-tent {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--bar);
+    opacity: 1;
+  }
+
+  /* 기간 띠 — 막대와 같은 보라·청록 */
+  .cal-band {
+    background: #a99de3;
+  }
+
+  .cal-band.bd-doing {
+    background: var(--teal-strong);
+  }
+
+  .cal-band.bd-done {
+    background: #dde0e4;
+  }
+
+  /* 루틴 화면 머리줄 — "루틴 ‹ 2026년 › 12월 n건 남음", 버튼은 넘치면 아랫줄 */
+  .rt-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .rt-heading {
+    font-size: var(--fs-title);
+    font-weight: 700;
+    white-space: nowrap;
+    margin-right: 2px;
+  }
+
+  .rt-year {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .rt-remain,
+  .rt-paste-btn {
+    white-space: nowrap;
+  }
+
+  .kp-top b {
+    font-size: var(--fs-title);
+    font-weight: 700;
   }
 }

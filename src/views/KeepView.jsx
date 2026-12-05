@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { addMemo, addHistory, toggleHistory, completeMemo, reopenMemo, unkeepMemos, updateMemo } from '../store'
+import { addMemo, addHistory, toggleHistory, updateHistory, completeMemo, reopenMemo, unkeepMemos, updateMemo } from '../store'
 import { todayStr } from '../parser'
 import SendToDateBtn from '../components/SendToDateBtn'
 
@@ -18,6 +18,7 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
   const [drafts, setDrafts] = useState({}) // 카드별 "항목 추가" 칸의 글자
   const [undo, setUndo] = useState(null)
   const [focusId, setFocusId] = useState(null) // 방금 만든 목록 — 그 카드의 추가 칸으로 커서를 넘긴다
+  const [edit, setEdit] = useState(null) // 고치는 중인 항목 { id, i, text }
   const undoTimer = useRef(null)
   const addRefs = useRef({})
 
@@ -53,6 +54,48 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
     if (!t) return
     addHistory(id, t, todayStr())
     setDrafts((d) => ({ ...d, [id]: '' }))
+  }
+
+  // 항목 글자를 누르면 그 자리에서 고친다 (2026-12-05, 사용자: "수정하려고 누르면 그냥 완료체크가 된다").
+  // 예전엔 체크칸과 글자를 label 하나로 묶어 글자를 눌러도 체크됐다 — 이제 체크는 네모 칸만.
+  // 비우고 맺으면 고치지 않는다(지우기는 상세에서) — 실수로 항목이 사라지지 않게.
+  function saveEdit() {
+    if (!edit) return
+    const t = edit.text.trim()
+    const m = memos.find((x) => x.id === edit.id)
+    const old = m?.history?.[edit.i]
+    if (t && old && t !== old.text) updateHistory(edit.id, edit.i, { text: t })
+    setEdit(null)
+  }
+
+  // 항목 한 줄 — 네모 칸(체크) + 글자(누르면 고치기)
+  function line(m, h, i, done) {
+    const editing = edit && edit.id === m.id && edit.i === i
+    return (
+      <li key={i} className="kp-line">
+        {/* 네모 칸을 감싼 label — 폰에서 누르는 자리를 40px로 넓힌다(글자는 안 감싼다) */}
+        <label className="kp-check" title={done ? '체크를 풀면 남은 것으로 돌아갑니다' : undefined}>
+          <input type="checkbox" checked={done} aria-label={done ? '체크 풀기' : '체크'} onChange={() => toggleHistory(m.id, i)} />
+        </label>
+        {editing ? (
+          <input
+            className="kp-input kp-edit"
+            autoFocus
+            value={edit.text}
+            onChange={(e) => setEdit({ ...edit, text: e.target.value })}
+            onBlur={saveEdit}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setEdit(null)
+              else enter(e, saveEdit)
+            }}
+          />
+        ) : (
+          <span className="kp-text" title="누르면 고치기" onClick={() => setEdit({ id: m.id, i, text: h.text })}>
+            {h.text}
+          </span>
+        )}
+      </li>
+    )
   }
 
   function toggleFold(id) {
@@ -97,16 +140,17 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
         <span className="kb-count">
           {list.length}개{totalLeft > 0 ? ` · 남은 체크 ${totalLeft}` : ''}
         </span>
-      </div>
-      <div className="kp-new">
-        <input
-          className="kp-input"
-          value={newTitle}
-          placeholder="새 목록 — 예: 살 것, 출장 챙길 것 (Enter)"
-          onChange={(e) => setNewTitle(e.target.value)}
-          onKeyDown={(e) => enter(e, create)}
-        />
-        <button onClick={create}>만들기</button>
+        {/* 새 목록 칸 — PC는 머리줄 오른쪽, 폰은 그 아랫줄 (2026-12-05 A안) */}
+        <div className="kp-new">
+          <input
+            className="kp-input"
+            value={newTitle}
+            placeholder="새 목록 — 예: 살 것, 출장 챙길 것 (Enter)"
+            onChange={(e) => setNewTitle(e.target.value)}
+            onKeyDown={(e) => enter(e, create)}
+          />
+          <button onClick={create}>만들기</button>
+        </div>
       </div>
       {list.length === 0 && (
         <div className="empty">
@@ -140,14 +184,7 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
               {desc && <div className="kp-desc">{desc}</div>}
               {open.length > 0 && (
                 <ul className="kp-lines">
-                  {open.map(({ h, i }) => (
-                    <li key={i}>
-                      <label className="kp-line">
-                        <input type="checkbox" checked={false} onChange={() => toggleHistory(m.id, i)} />
-                        <span>{h.text}</span>
-                      </label>
-                    </li>
-                  ))}
+                  {open.map(({ h, i }) => line(m, h, i, false))}
                 </ul>
               )}
               {allDone && <div className="kp-alldone-msg">다 체크했습니다</div>}
@@ -159,14 +196,7 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
                   </button>
                   {!folded && (
                     <ul className="kp-lines kp-done">
-                      {checked.map(({ h, i }) => (
-                        <li key={i}>
-                          <label className="kp-line" title="체크를 풀면 남은 것으로 돌아갑니다">
-                            <input type="checkbox" checked onChange={() => toggleHistory(m.id, i)} />
-                            <span>{h.text}</span>
-                          </label>
-                        </li>
-                      ))}
+                      {checked.map(({ h, i }) => line(m, h, i, true))}
                       {logs.map((h, j) => (
                         <li key={'l' + j} className="kp-line kp-log">
                           · <span>{h.text}</span>

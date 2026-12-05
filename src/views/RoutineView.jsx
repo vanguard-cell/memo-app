@@ -275,6 +275,8 @@ export default function RoutineView({ routines, memos, onOpen, renderDetail }) {
         ))}
       </datalist>
       <div className="rt-head">
+        {/* 화면 이름 — 메모 화면의 "보드"·"표" 머리줄과 같은 자리 (2026-12-05 A안) */}
+        <span className="rt-heading">루틴</span>
         <button onClick={() => setYear((y) => y - 1)}>‹</button>
         <span className="rt-year">{year}년</span>
         <button onClick={() => setYear((y) => y + 1)}>›</button>
@@ -283,6 +285,7 @@ export default function RoutineView({ routines, memos, onOpen, renderDetail }) {
             {selMonth}월 {remain === 0 ? '다 끝남' : `${remain}건 남음`}
           </span>
         )}
+        <span className="rt-hint">칸 = 완료 · 이름 = 그 달 기록</span>
         {/* 새 묶음 — 이름부터 정하고 나면 그 묶음의 첫 항목 만들기(addTo)로 이어진다.
             여태 묶음은 항목을 만들 때 곁다리로만 생겼는데, 처음부터 이름을 정하고
             싶을 때를 위한 길 (2026-08-22 사용자: "항목을 추가/삭제 할수 있는기능도 넣어줘") */}
@@ -328,7 +331,6 @@ export default function RoutineView({ routines, memos, onOpen, renderDetail }) {
         >
           엑셀에서 붙여넣기
         </button>
-        <span className="rt-hint">칸 = 완료 · 이름 = 그 달 기록</span>
       </div>
 
       {paste && (

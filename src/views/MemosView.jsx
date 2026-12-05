@@ -921,7 +921,7 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
                 setQ('')
               }
             }}
-            placeholder={sideSlot ? '검색 · 새 메모' : '검색하거나 새 메모 쓰기 (Enter)'}
+            placeholder="검색 · 새 메모"
           />
           {q && (
             <button
