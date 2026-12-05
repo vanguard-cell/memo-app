@@ -364,7 +364,8 @@ export default function App() {
             setOpenId(null)
           }}
         >
-          <div className="brand">내 기록</div>
+          {/* 메뉴 글자는 영어로 (2026-12-05, 사용자: "굳 왼쪽 메뉴 영어로 다 바꾸자") — 화면 안 글자는 한국어 그대로 */}
+          <div className="brand">My Log</div>
           {/* 검색칸(= 새 메모 칸) 자리 — 메모 화면이 여기에 그려 넣는다(MemosView의 portal).
               루틴·보관·휴지통을 볼 땐 같은 모양의 버튼 — 누르면 메모 화면으로 가서 커서가 칸에 (2026-12-05, A안) */}
           <div id="side-search" className="side-search" />
@@ -386,7 +387,7 @@ export default function App() {
             className={'stab' + (!showKeep && !showTrash && !showRoutine ? ' on' : '')}
             onClick={backToMemo}
           >
-            <span className="stab-ic">{ICONS.memo}</span>메모
+            <span className="stab-ic">{ICONS.memo}</span>Memo
           </button>
           {/* 루틴 — 매달·해마다 도는 일. 메모와 나란한 항목이지 메모의 상태가 아니다 (2026-08-11) */}
           <button
@@ -394,7 +395,7 @@ export default function App() {
             title="매달·분기·해마다 도는 일을 1년 격자로 — 칸을 누르면 그 달 완료"
             onClick={() => goTo('routine')}
           >
-            <span className="stab-ic">{ICONS.routine}</span>루틴
+            <span className="stab-ic">{ICONS.routine}</span>Routine
           </button>
           {/* 보관 — 날짜 없이 넣어둔 목록(살 것 등). 달력을 보다가 한 번씩 들어와 체크하는 곳이라
               아래 서랍에서 메뉴로 올렸다 (2026-10-29 사용자 지시) */}
@@ -403,7 +404,7 @@ export default function App() {
             title="날짜 없이 넣어둔 목록 — 들어가서 바로 체크·추가"
             onClick={() => goTo('keep')}
           >
-            <span className="stab-ic">{ICONS.keep}</span>보관
+            <span className="stab-ic">{ICONS.keep}</span>Archive
           </button>
           {/* 위는 "매일 쓰는 화면"(메모·루틴·보관)만. 휴지통과 도구(백업·가져오기)는 아래에
               아이콘 한 줄로 — 폰 상단 줄과 같은 문법. 계정도 로그아웃 옆으로 (2026-08-11 사용자 지시) */}
@@ -461,7 +462,7 @@ export default function App() {
         {narrow && (
           <header className="topbar">
             <div className="brand">
-              내 기록
+              My Log
               {hasSupabase && auth.loggedIn && (
                 <button
                   className={'sync-dot' + (auth.syncError ? ' bad' : '')}

@@ -6005,8 +6005,9 @@ main {
     color: var(--blue);
   }
 
-  .minical-day.now,
-  .minical-day.now:hover {
+  /* .minical 을 앞에 붙여 세게 — 오늘이 바쁜 토·일요일이면 .busy.sat 파란 글씨가 이겨 파랑 위 파랑으로 안 보였다 */
+  .minical .minical-day.now,
+  .minical .minical-day.now:hover {
     background: var(--blue-strong);
     color: #fff;
     font-weight: 700;
