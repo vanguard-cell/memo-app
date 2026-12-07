@@ -3581,6 +3581,13 @@ main {
   font-size: var(--fs-sm);
 }
 
+/* 달력 목록: 완료 줄의 취소선이 결과까지 긋지 않게 — 인라인 블록은 부모의 줄을 물려받지 않는다 */
+.row-title .res-line {
+  display: inline-block;
+  margin-left: 0.4em;
+  text-decoration: none;
+}
+
 .kb-card .res-line {
   display: block;
   margin-top: 3px;

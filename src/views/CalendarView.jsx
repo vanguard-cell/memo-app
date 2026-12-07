@@ -13,6 +13,7 @@ import useIsNarrow from '../useIsNarrow'
 import { subscribeMacro, getMacro, macroByDate } from '../macro'
 import { weeklyAhead } from '../schedule'
 import { takeCalJump } from '../calJump'
+import useHeldStatus from '../useHeldStatus'
 
 // 메모 조각을 다른 날짜로 — 드래그와 "이동" 버튼이 같이 쓴다.
 // 기한→기한 이동 / 시작·만기 조각→그쪽 끝만 / 중간(기간) 조각→기간 전체 평행이동
@@ -198,9 +199,28 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
     if (narrow) return onOpen(id)
     if (localOpenId === id) return closeLocal()
     if (localOpenId) discardIfEmptyDraft(localOpenId)
+    setDoneNowId(null)
     setLocalOpenId(id)
   }
   const localOpen = !narrow && localOpenId ? memos.find((m) => m.id === localOpenId) : null
+  // 열려 있는 메모는 연 순간의 상태 자리에 — 완료해도 목록 맨 아래로 내려가지 않게 (useHeldStatus.js)
+  const statusOf = useHeldStatus((id) => localOpenId === id || (renderDetail ? renderDetail(id) : null))
+  // 줄 끝 ✓로 막 완료한 메모 — 상세를 열고(PC는 결과 칸에 커서) 그 줄은 제자리에 둔다 (2026-12-07,
+  // 사용자: "오른쪽 목록 끝에 체크로 할 때는 (결과 칸이) 잘 안 보인다"). 예전 ✓는 상세를 열지 않았다(2026-10-19)
+  const [doneNowId, setDoneNowId] = useState(null)
+  function checkRow(m) {
+    if (memoStatus(m) === 'done') return reopenMemo(m.id)
+    // 매주 반복은 완료하면 다음 주로 넘어가기만 한다 — 결과 칸이 없으니 열지 않는다
+    if (m.repeat && m.due) return completeMemo(m.id)
+    statusOf.hold(m)
+    if (narrow) onOpen(m.id)
+    else {
+      if (localOpenId && localOpenId !== m.id) discardIfEmptyDraft(localOpenId)
+      setLocalOpenId(m.id)
+      setDoneNowId(m.id)
+    }
+    completeMemo(m.id)
+  }
 
   // 칸의 + — 그 날짜로 새 초안 메모를 만들고 상세를 연다 (보드 +와 같은 흐름)
   const newMemoOn = (date) => {
@@ -310,7 +330,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
   // 루틴이 자동으로 잡은 날(흐린 회차)은 확정된 할일 아래로 — 내가 정한 일·새로 쓴 일·진행중이
   // 위에 먼저 보이게 (2026-10-20 사용자: "확정 안 된 루틴 업무는 항상 하단으로")
   const stRank = (m) => {
-    const st = memoStatus(m)
+    const st = statusOf(m)
     if (st === 'todo' && m.tentative) return 1.5
     return ST_RANK[st] ?? ST_RANK.todo
   }
@@ -983,7 +1003,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
               <span className="row-title">
                 {timeOf(e) && <b className="ev-time">{timeOf(e)}</b>}
                 {e.text}
-                {memoStatus(e.m) === 'done' && resultLine(e.m) && <span className="res-line"> — {resultLine(e.m)}</span>}
+                {memoStatus(e.m) === 'done' && resultLine(e.m) && <span className="res-line">— {resultLine(e.m)}</span>}
               </span>
               <span className="row-move" onClick={(ev) => ev.stopPropagation()}>
                 {/* 바로 완료 — 상세를 열지 않고 줄에서 끝낸다. 완료된 줄은 다시 누르면 되돌린다 */}
@@ -991,7 +1011,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
                   className={'row-done' + (memoStatus(e.m) === 'done' ? ' on' : '')}
                   aria-label={memoStatus(e.m) === 'done' ? '완료 취소' : '완료'}
                   title={memoStatus(e.m) === 'done' ? '완료 취소' : '완료'}
-                  onClick={() => (memoStatus(e.m) === 'done' ? reopenMemo(e.m.id) : completeMemo(e.m.id))}
+                  onClick={() => checkRow(e.m)}
                 >
                   ✓
                 </button>
@@ -1081,7 +1101,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
         </div>
           )}
           {localOpen && (
-            <MemoDetail key={localOpen.id} memo={localOpen} onOpen={openDetail} onClose={closeLocal} />
+            <MemoDetail key={localOpen.id} memo={localOpen} onOpen={openDetail} onClose={closeLocal} focusResult={doneNowId === localOpen.id} />
           )}
         </div>
       )}

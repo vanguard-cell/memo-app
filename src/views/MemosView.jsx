@@ -4,6 +4,7 @@ import CalendarView from './CalendarView'
 import { peekCalJump } from '../calJump'
 import { memoStatus, fmtDate, fmtPeriod, diffDays, STATUS_LABEL, dueAnchor, dueBadge, shortTitle, resultLine } from '../derive'
 import { completeMemo, reopenMemo, updateMemo, setDayOrder, alarmItems, addMemo } from '../store'
+import useHeldStatus from '../useHeldStatus'
 import { todayStr, parse } from '../parser'
 import useIsNarrow from '../useIsNarrow'
 import { AREA_LABEL } from '../areas'
@@ -61,22 +62,7 @@ const COLS = [
 ]
 const DONE_SHOWN = 8
 
-// 폰: 펼친 상세에서 완료하면 그 메모가 접힌 '완료' 목록으로 빨려 들어가 상세가 사라졌다 —
-// 결과 한 줄을 쓸 틈이 없었다 (2026-12-07). 상세가 열려 있는 동안은 연 순간의 칸에 붙잡아 두고,
-// 닫으면 제자리(완료)로 간다. renderDetail(id)가 무언가를 돌려주면 = 그 메모가 지금 펼쳐져 있다.
-// 정렬(urgency)은 상태를 안 보므로 칸 안의 자리도 그대로다.
-function useHeldStatus(renderDetail) {
-  const held = useRef(null) // { id, st }
-  return (m) => {
-    const st = memoStatus(m)
-    if (!renderDetail || !renderDetail(m.id)) {
-      if (held.current && held.current.id === m.id) held.current = null
-      return st
-    }
-    if (!held.current || held.current.id !== m.id) held.current = { id: m.id, st }
-    return held.current.st
-  }
-}
+// 폰: 펼친 상세에서 완료해도 닫을 때까지 그 칸에 붙잡아 둔다 — useHeldStatus.js (2026-12-07)
 
 function Card({ m, col, today, onOpen, dropCls, onCardOver, onCardLeave, onCardDrop, alarm }) {
   const st = memoStatus(m)
