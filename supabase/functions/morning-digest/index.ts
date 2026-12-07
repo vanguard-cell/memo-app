@@ -82,8 +82,11 @@ Deno.serve(async (req) => {
       const payload = JSON.stringify({ title: d.title, body: d.body, url: APP_URL, tag: 'morning-' + today })
       for (const s of list) {
         try {
+          // urgency high — 애플은 보통(normal)이면 배터리 아끼느라 늦게 띄울 수 있다 (2026-12-07, 사용자: "오늘아침 알람 안오던데"
+          // — 서버 기록은 7:30에 애플까지 보냄 성공이었다)
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
             TTL: 6 * 3600,
+            urgency: 'high',
           })
           sent++
         } catch (e: any) {
