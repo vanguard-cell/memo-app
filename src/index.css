@@ -6826,3 +6826,56 @@ main {
     margin: 4px -6px;
   }
 }
+
+/* 주간보고 — 끌어서 분야 옮기기 (2026-12-07). 놓을 수 있는 분야 줄은 파란 테두리, 끄는 동안 아래에 분야 버튼 줄 */
+.rp-row.rp-drop {
+  background: var(--blue-bg);
+  box-shadow: inset 0 0 0 2px var(--blue-strong);
+}
+
+.rp-dropbar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+}
+
+.rp-chip {
+  padding: 8px 14px;
+  border: 1px dashed var(--border-hover);
+  border-radius: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rp-chip.on {
+  background: var(--blue-bg);
+  border: 1px solid var(--blue-strong);
+  color: var(--blue);
+  font-weight: 600;
+}
+
+@media (max-width: 899px) {
+  .rp-dropbar {
+    left: 8px;
+    right: 8px;
+    bottom: 12px;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .rp-chip {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+  }
+}
