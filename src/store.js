@@ -617,9 +617,9 @@ function autoArea(title, exceptId) {
   const a = guessArea(title, areaSamples(exceptId))
   return a ? { area: a, areaAuto: true } : null
 }
-// 제목을 고치면 다시 추정한다 — 단 내가 정한 분야는 건드리지 않는다
+// 제목을 고치면 다시 추정한다 — 단 내가 정한 분야(미분류로 둔 것 포함)는 건드리지 않는다
 const reArea = (m, patch) =>
-  typeof patch.title === 'string' && !('area' in patch) && !m.routineId && (m.areaAuto || !m.area)
+  typeof patch.title === 'string' && !('area' in patch) && !m.routineId && !m.areaNone && (m.areaAuto || !m.area)
     ? autoArea(patch.title, m.id)
     : null
 
@@ -632,11 +632,18 @@ export const areaOf = (m) => {
   return m.area || null
 }
 
-// 상세에서 분야를 고른다. 루틴 회차면 루틴의 분야를 바꾼다(다음 달 회차도 같은 분야)
+// 분야를 고른다(주간보고 화면). 루틴 회차면 루틴의 분야를 바꾼다(다음 달 회차도 같은 분야).
+// 분야 없이 부르면 "미분류로 둔다" — areaNone을 남겨 보고서가 다시 추정해 도로 옮기지 않게 한다
+// (2026-12-07, 사용자: 주간보고에서 줄을 미분류 칸으로 끌었는데 안 옮겨졌다). 빈 area만으로는 표시가 안 된다 —
+// 분야가 비어 있는(null) 옛 루틴·메모가 있어서 그것들은 계속 추정해야 한다.
 export function setArea(m, area) {
   const a = isArea(area) ? area : null
-  if (m.routineId) return updateRoutine(m.routineId, { area: a })
-  updateMemo(m.id, { area: a, areaAuto: false })
+  if (m.routineId) return updateRoutine(m.routineId, { area: a, areaNone: !a })
+  updateMemo(m.id, { area: a, areaAuto: false, areaNone: !a })
+}
+export const setRoutineArea = (id, area) => {
+  const a = isArea(area) ? area : null
+  updateRoutine(id, { area: a, areaNone: !a })
 }
 
 // 처음 잡은 날 · 미룬 횟수 (2026-11-06, 보고서 중간점검) — 날짜를 옮기면 원래 날짜가 덮여서

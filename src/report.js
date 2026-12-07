@@ -41,10 +41,11 @@ export function buildWeekly({ memos, routines, samples, start, today, isDone = (
     let v
     if (m.routineId) {
       const r = ruleById.get(m.routineId)
-      v = r && r.area
-        ? { area: r.area, set: true }
+      v = r && (r.area || r.areaNone)
+        ? { area: r.area || null, set: true }
         : { area: guessArea(`${(r && r.group) || ''} ${(r && r.title) || m.title}`, samples), set: false }
-    } else if (m.area) v = { area: m.area, set: !m.areaAuto }
+    } else if (m.areaNone) v = { area: null, set: true } // 사용자가 미분류로 둔 것 — 다시 추정하지 않는다
+    else if (m.area) v = { area: m.area, set: !m.areaAuto }
     else v = { area: guessArea(m.title, samples), set: false }
     areaCache.set(m.id, v)
     return v

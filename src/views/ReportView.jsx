@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
 import { buildWeekly, weekStartOf, reportSamples, weeklyText, mdw, md } from '../report'
 import { fmtWon } from '../derive'
-import { setArea, updateRoutine } from '../store'
+import { setArea, setRoutineArea } from '../store'
 import { AREAS } from '../areas'
 import { addDays, todayStr } from '../parser'
 import useHeldStatus from '../useHeldStatus'
@@ -13,6 +13,12 @@ import useIsNarrow from '../useIsNarrow'
 // 고칠 곳은 보고서 화면에 두기로 했다.
 
 const TAGS = { active: ['b-teal', '진행 중'], late: ['b-red', '밀림'], done: ['b-gray', '완료'] }
+// 끄는 동안 아래에 뜨는 버튼 — 업무 분야 · 미분류 · 개인(보고서에서 빠진다)
+const DROP_CHIPS = [
+  ...AREAS.filter(([id]) => id !== 'personal'),
+  [null, '미분류'],
+  ['personal', '개인 (보고서에서 빼기)'],
+]
 
 function AreaPick({ area, uncategorized, onPick }) {
   return (
@@ -24,17 +30,15 @@ function AreaPick({ area, uncategorized, onPick }) {
       <span>{uncategorized ? '분야 고르기' : '분야'}</span>
       <select
         aria-label="분야 바꾸기"
-        value={area || ''}
-        onChange={(e) => e.target.value && onPick(e.target.value)}
+        value={area || 'none'}
+        onChange={(e) => onPick(e.target.value === 'none' ? null : e.target.value)}
       >
-        <option value="" disabled>
-          분야
-        </option>
         {AREAS.map(([id, label]) => (
           <option key={id} value={id}>
             {label}
           </option>
         ))}
+        <option value="none">미분류</option>
       </select>
     </label>
   )
@@ -86,7 +90,7 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
     })
 
   const applyArea = (l, a) => {
-    if (l.group) l.routineIds.forEach((id) => updateRoutine(id, { area: a }))
+    if (l.group) l.routineIds.forEach((id) => setRoutineArea(id, a))
     else setArea(l.m, a)
   }
   const endDrag = () => {
@@ -106,7 +110,7 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
     },
     onDragEnd: endDrag,
   })
-  // 놓는 곳 — 표의 분야 줄 하나, 또는 아래 버튼 줄의 분야 하나. 미분류로는 놓지 않는다(되돌릴 분야가 없다)
+  // 놓는 곳 — 표의 분야 줄 하나(미분류 포함, area null), 또는 아래 버튼 줄의 분야 하나
   const dropProps = (area, key) => ({
     onDragOver: (e) => {
       if (!drag.current || drag.current.from === area) return
@@ -250,7 +254,7 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
             <section
               key={s.area || 'none'}
               className={'rp-row' + (s.area ? '' : ' rp-none') + (over === 'row-' + s.area ? ' rp-drop' : '')}
-              {...(s.area ? dropProps(s.area, 'row-' + s.area) : {})}
+              {...dropProps(s.area, 'row-' + s.area)}
             >
               <div className="rp-area">
                 <span>{s.label}</span>
@@ -270,10 +274,10 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
       )}
       {dragging && (
         <div className="rp-dropbar">
-          {AREAS.map(([id, label]) =>
+          {DROP_CHIPS.map(([id, label]) =>
             drag.current && drag.current.from === id ? null : (
-              <div key={id} className={'rp-chip' + (over === 'chip-' + id ? ' on' : '')} {...dropProps(id, 'chip-' + id)}>
-                {id === 'personal' ? '개인 (보고서에서 빼기)' : label}
+              <div key={id || 'none'} className={'rp-chip' + (over === 'chip-' + id ? ' on' : '')} {...dropProps(id, 'chip-' + id)}>
+                {label}
               </div>
             )
           )}
