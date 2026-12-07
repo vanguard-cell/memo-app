@@ -45,6 +45,19 @@ export function shortTitle(m, at) {
 
 export const STATUS_LABEL = { done: '완료', active: '진행중', todo: '할일', keep: '보관' }
 
+// 완료 결과 한 줄 + 금액 (2026-12-07) — 주간·연간보고의 재료. 메모의 result(글)·amount(원, 정수).
+// 금액 칸은 "180,000" · "18만" · "18.5만" · "1만2000"을 받는다. 못 읽으면 null.
+export function parseWon(s) {
+  const t = String(s ?? '').replace(/[\s,원]/g, '')
+  if (!t) return null
+  const k = t.match(/^(\d+(?:\.\d+)?)만(\d*)$/)
+  const n = k ? Math.round(Number(k[1]) * 10000) + Number(k[2] || 0) : /^\d+$/.test(t) ? Number(t) : null
+  return n && Number.isSafeInteger(n) ? n : null
+}
+export const fmtWon = (n) => (Number.isFinite(n) && n > 0 ? n.toLocaleString('ko-KR') + '원' : '')
+// 목록에 붙이는 한 줄: "히터 부품 교체 · 180,000원"
+export const resultLine = (m) => (m ? [(m.result || '').trim(), fmtWon(m.amount)].filter(Boolean).join(' · ') : '')
+
 // 기한 배지: 며칠 밀림(빨강) / 오늘(주황) / D-n(은은한 파랑 하나).
 // 날짜별 색 그라데이션은 2026-07-30 제거 — 보드가 알록달록해지는 주범이었다 (스티치 시안 톤).
 // (마감형 "7.30까지" 배지는 마감 기능과 함께 2026-09-15 없앴다)

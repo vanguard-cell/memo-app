@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CalendarView from './CalendarView'
 import { peekCalJump } from '../calJump'
-import { memoStatus, fmtDate, fmtPeriod, diffDays, STATUS_LABEL, dueAnchor, dueBadge, shortTitle } from '../derive'
+import { memoStatus, fmtDate, fmtPeriod, diffDays, STATUS_LABEL, dueAnchor, dueBadge, shortTitle, resultLine } from '../derive'
 import { completeMemo, reopenMemo, updateMemo, setDayOrder, alarmItems, addMemo } from '../store'
 import { todayStr, parse } from '../parser'
 import useIsNarrow from '../useIsNarrow'
@@ -61,6 +61,23 @@ const COLS = [
 ]
 const DONE_SHOWN = 8
 
+// 폰: 펼친 상세에서 완료하면 그 메모가 접힌 '완료' 목록으로 빨려 들어가 상세가 사라졌다 —
+// 결과 한 줄을 쓸 틈이 없었다 (2026-12-07). 상세가 열려 있는 동안은 연 순간의 칸에 붙잡아 두고,
+// 닫으면 제자리(완료)로 간다. renderDetail(id)가 무언가를 돌려주면 = 그 메모가 지금 펼쳐져 있다.
+// 정렬(urgency)은 상태를 안 보므로 칸 안의 자리도 그대로다.
+function useHeldStatus(renderDetail) {
+  const held = useRef(null) // { id, st }
+  return (m) => {
+    const st = memoStatus(m)
+    if (!renderDetail || !renderDetail(m.id)) {
+      if (held.current && held.current.id === m.id) held.current = null
+      return st
+    }
+    if (!held.current || held.current.id !== m.id) held.current = { id: m.id, st }
+    return held.current.st
+  }
+}
+
 function Card({ m, col, today, onOpen, dropCls, onCardOver, onCardLeave, onCardDrop, alarm }) {
   const st = memoStatus(m)
   const badge = dueBadge(m, today)
@@ -103,6 +120,8 @@ function Card({ m, col, today, onOpen, dropCls, onCardOver, onCardLeave, onCardD
         <span className={'kb-title' + (m.title ? '' : ' kb-untitled')}>{short || '제목 없음'}</span>
       </div>
       {dayLine && <div className="kb-dayline">{dayLine.text}</div>}
+      {/* 완료 결과 한 줄 + 금액 (2026-12-07) */}
+      {st === 'done' && resultLine(m) && <span className="res-line">{resultLine(m)}</span>}
       {/* 오늘 떠 있는 미리 알림 — 체크는 상세의 일정 칸이나 달력에서 (2026-09-15) */}
       {alarm && <div className="kb-alarm">알림 · {alarm.text}</div>}
       {chk && (
@@ -161,9 +180,10 @@ function BoardView({ memos, routines = [], dayOrder, onOpen, onCompose, renderDe
     updateMemo(m.id, { stage: col })
   }
 
+  const statusOf = useHeldStatus(narrow ? renderDetail : null)
   const by = { todo: [], active: [], done: [] }
   for (const m of memos) {
-    const st = memoStatus(m)
+    const st = statusOf(m)
     if (by[st]) by[st].push(m)
   }
 
@@ -377,6 +397,7 @@ function TableView({ memos, dayOrder, words, flat, onOpen, onCompose, renderDeta
   const [stFilter, setStFilter] = useState(null)
   const [folded, setFolded] = useState(() => new Set())
 
+  const statusOf = useHeldStatus(renderDetail)
   const shown = stFilter ? memos.filter((m) => memoStatus(m) === stFilter) : memos
 
   function clickSort(key) {
@@ -410,7 +431,7 @@ function TableView({ memos, dayOrder, words, flat, onOpen, onCompose, renderDeta
   } else {
     // 진행중 → 할일 → 보관 → 완료 그룹. 진행중·할일 안에서는 보드와 같은 우선순위.
     const groups = { active: [], todo: [], keep: [], done: [] }
-    for (const m of shown) groups[memoStatus(m)].push(m)
+    for (const m of shown) groups[statusOf(m)].push(m)
     groups.active.sort(prioSort(dayOrder, 'active', today))
     groups.todo.sort(prioSort(dayOrder, 'todo', today))
     groups.keep.sort(byUpdated)
@@ -440,7 +461,10 @@ function TableView({ memos, dayOrder, words, flat, onOpen, onCompose, renderDeta
       <Fragment key={m.id}>
         <tr className={st === 'done' ? 'mv-done' : ''} onClick={() => onOpen(m.id)}>
           <td><span className={'badge st-' + st}>{STATUS_LABEL[st]}</span></td>
-          <td className="mv-title">{m.title}</td>
+          <td className="mv-title">
+            {m.title}
+            {st === 'done' && resultLine(m) && <span className="res-line"> — {resultLine(m)}</span>}
+          </td>
           <td className="mv-date">
             {m.period ? fmtPeriod(m.period) : m.due ? fmtDate(m.due) : ''}
             {m.time && <span className="ev-time"> {m.time}</span>}
@@ -536,6 +560,7 @@ function TimelineView({ memos, dayOrder, onOpen, renderDetail }) {
   const [y, setY] = useState(t.getFullYear())
   const [mo, setMo] = useState(t.getMonth())
   const [showDone, setShowDone] = useState(false)
+  const statusOf = useHeldStatus(renderDetail)
   // 막대에 마우스를 올리면 진행기록이 작은 카드로 붙는다 (PC 전용)
   const [hover, setHover] = useState(null)
   const today = todayStr()
@@ -631,7 +656,7 @@ function TimelineView({ memos, dayOrder, onOpen, renderDetail }) {
             </div>
           </div>
           {TLV_GROUPS.map(([gid, glabel]) => {
-            const rows = items.filter((x) => memoStatus(x.m) === gid)
+            const rows = items.filter((x) => statusOf(x.m) === gid)
             if (!rows.length) return null
             // 진행중·할일은 보드와 같은 우선순위, 완료는 최근 완료순
             const cmp =
@@ -842,7 +867,8 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
     if (!words.length) return true
     // 시각도 검색에 걸리게 — 제목 앞의 "11:00"을 시간 칸으로 옮긴 뒤에도 "11:00"으로 찾아진다.
     // 분야 이름도 걸리게 — "소방"으로 치면 제목에 소방이 없어도 소방 분야 메모가 나온다 (2026-11-06)
-    const hay = [m.title, m.time, m.endTime, m.desc, AREA_LABEL[aOf(m)], ...m.history.map((h) => h.text)]
+    // 완료 결과·금액도 — "히터"·"180,000"으로 찾아진다 (2026-12-07)
+    const hay = [m.title, m.time, m.endTime, m.desc, m.result, m.amount && m.amount.toLocaleString('ko-KR'), m.amount, AREA_LABEL[aOf(m)], ...m.history.map((h) => h.text)]
       .filter(Boolean)
       .join(' ')
       .toLowerCase()

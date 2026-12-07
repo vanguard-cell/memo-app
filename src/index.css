@@ -2836,7 +2836,8 @@ main {
 .meta-date-input,
 .sched-input,
 .sched-select,
-.kp-input {
+.kp-input,
+.res-input {
   background: var(--field);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -2852,7 +2853,8 @@ main {
 .meta-date-input:hover,
 .sched-input:hover,
 .sched-select:hover,
-.kp-input:hover {
+.kp-input:hover,
+.res-input:hover {
   border-color: var(--border-hover);
 }
 
@@ -2863,7 +2865,8 @@ main {
 .meta-date-input:focus,
 .sched-input:focus,
 .sched-select:focus,
-.kp-input:focus {
+.kp-input:focus,
+.res-input:focus {
   background: var(--card);
   border-color: var(--blue-strong);
   box-shadow: 0 0 0 3px rgb(53 104 224 / 13%);
@@ -3536,6 +3539,54 @@ main {
 /* 작업 설명 — 진행기록 위에 놓이는 고정 칸 (노션 세부정보의 '작업 설명') */
 .panel-desc {
   margin: 22px 0 24px;
+}
+
+/* 완료 결과 한 줄 + 금액 (2026-12-07) — 완료된 메모에만, 제목 바로 아래. 주간·연간보고의 재료 */
+.panel-result {
+  margin: 14px 0 2px;
+}
+
+.res-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.res-input {
+  min-width: 0;
+  padding: 7px 10px;
+}
+
+.res-text {
+  flex: 1;
+}
+
+.res-amt {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.res-amt .res-input {
+  width: 120px;
+  text-align: right;
+}
+
+/* 목록에 붙는 결과 한 줄 — 완료된 것만 (보드 완료 카드·표·달력 목록) */
+.res-line {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.kb-card .res-line {
+  display: block;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 칸 이름표 — 작업 설명·진행 기록·파일·예정이 전부 같은 얼굴이어야 "이건 뭐고 이건 뭐다"가
@@ -6436,5 +6487,24 @@ main {
 
   .ptab {
     width: 36px;
+  }
+}
+
+/* 완료 결과 칸 — 폰: 결과 한 줄은 한 줄을 다 쓰고 금액은 그 아래 (입력 글씨 16px는 input 전역 규칙) */
+@media (max-width: 899px) {
+  .res-row {
+    flex-wrap: wrap;
+  }
+
+  .res-text {
+    flex-basis: 100%;
+  }
+
+  .res-input {
+    min-height: 42px;
+  }
+
+  .res-amt .res-input {
+    width: 150px;
   }
 }

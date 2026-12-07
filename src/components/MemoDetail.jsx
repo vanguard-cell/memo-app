@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { addHistory, toggleHistory, updateHistory, removeHistory, updateMemo, completeMemo, reopenMemo, deleteMemo, confirmDate, routineOf, cycleDue, ymDiff, adoptCycleDay } from '../store'
-import { STATUS_LABEL, fmtDate, dueBadge } from '../derive'
+import { STATUS_LABEL, fmtDate, dueBadge, parseWon } from '../derive'
 import { todayStr } from '../parser'
 import Timeline from './Timeline'
 import { useTagSuggest, TagList } from './TagSuggest'
@@ -17,6 +17,95 @@ import useIsNarrow from '../useIsNarrow'
 // 버튼 줄(완료·미루기·날짜 지정·보관·삭제)과 하루 미루기는 없앴다 — 날짜는 일정 칸에서 바로 고친다.
 
 const REPEAT_LABEL = { weekly: '매주', monthly: '매달', yearly: '매년' }
+
+// 금액 칸에 보여줄 글자 — 저장은 숫자, 보여주기는 쉼표
+const wonText = (n) => (Number.isFinite(n) && n > 0 ? n.toLocaleString('ko-KR') : '')
+
+// 완료 결과 한 줄 + 금액 (2026-12-07, 사용자: "완료 결과 금액부터 진행해봐") — 주간·연간보고의 재료.
+// 완료된 메모에만 제목 바로 아래에 뜬다. 안 써도 된다(버튼 없음 — 완료는 동그라미 한 번 그대로).
+// 저장 버튼 없이 Enter·칸에서 빠질 때·패널이 닫힐 때 저장. 상세에서 막 완료했으면(PC) 결과 칸에 커서.
+function ResultBlock({ memo, autoFocus }) {
+  const [res, setRes] = useState(memo.result || '')
+  const [amt, setAmt] = useState(wonText(memo.amount))
+  const cur = useRef({ res: memo.result || '', amt: wonText(memo.amount) })
+  const saved = useRef({ res: memo.result || '', amount: memo.amount ?? null })
+
+  function save() {
+    const r = cur.current.res.trim()
+    const a = parseWon(cur.current.amt)
+    const patch = {}
+    if (r !== saved.current.res) patch.result = r || null
+    if (a !== saved.current.amount) patch.amount = a
+    // 읽은 금액을 쉼표 모양으로 다시 보여준다 (못 읽은 글자는 지운다)
+    const shown = wonText(a)
+    if (shown !== cur.current.amt) {
+      cur.current.amt = shown
+      setAmt(shown)
+    }
+    if (!Object.keys(patch).length) return
+    saved.current = { res: r, amount: a }
+    updateMemo(memo.id, patch)
+  }
+  useEffect(() => () => save(), [])
+
+  // 다른 기기에서 고친 값이 들어오면 따라간다 — 지금 고치는 중이면 내 것을 둔다 (작업 설명과 같은 규칙)
+  useEffect(() => {
+    const r = memo.result || ''
+    const a = memo.amount ?? null
+    if (r === saved.current.res && a === saved.current.amount) return
+    if (cur.current.res.trim() !== saved.current.res || parseWon(cur.current.amt) !== saved.current.amount) return
+    saved.current = { res: r, amount: a }
+    cur.current = { res: r, amt: wonText(a) }
+    setRes(r)
+    setAmt(wonText(a))
+  }, [memo.result, memo.amount])
+
+  const keys = (e) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      e.currentTarget.blur()
+    }
+    if (e.key === 'Escape') e.currentTarget.blur()
+  }
+  return (
+    <div className="panel-result">
+      <div className="panel-sec-label">결과</div>
+      <div className="res-row">
+        <input
+          className="res-input res-text"
+          value={res}
+          autoFocus={autoFocus}
+          placeholder="어떻게 끝났나 한 줄 — 예: 히터 교체, 정상 작동"
+          aria-label="결과 한 줄"
+          onChange={(e) => {
+            setRes(e.target.value)
+            cur.current.res = e.target.value
+          }}
+          onBlur={save}
+          onKeyDown={keys}
+        />
+        <label className="res-amt">
+          <input
+            className="res-input"
+            value={amt}
+            inputMode="numeric"
+            placeholder="금액"
+            aria-label="금액 (원)"
+            onChange={(e) => {
+              // 숫자·쉼표·"만"만 받는다 — 18만, 180,000
+              const v = e.target.value.replace(/[^0-9,.만]/g, '')
+              setAmt(v)
+              cur.current.amt = v
+            }}
+            onBlur={save}
+            onKeyDown={keys}
+          />
+          <span>원</span>
+        </label>
+      </div>
+    </div>
+  )
+}
 
 export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, closing }) {
   const linkedWork = memo.fromWork ? works.find((w) => w.id === memo.fromWork) : null
@@ -189,6 +278,8 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
   // 하루 미루기는 2026-11-09 없앴다(사용자: "필요없다") — 날짜는 일정 칸의 시작 날짜로 옮긴다
   const openPlain = memo.status !== 'done' && !memo.keep
   const done = memo.status === 'done'
+  // 이 패널에서 방금 완료했나 — 그때만 결과 칸에 커서를 둔다(PC). 폰은 자판이 튀어나와 성가셔서 안 함
+  const [justDone, setJustDone] = useState(false)
   function remove() {
     if (window.confirm('휴지통으로 옮길까요? 30일 안에는 휴지통에서 복구할 수 있습니다.')) {
       deleteMemo(memo.id)
@@ -221,7 +312,11 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
               }
               aria-label={done ? '다시 열기' : '완료'}
               aria-pressed={done}
-              onClick={() => (done ? reopenMemo(memo.id) : completeMemo(memo.id))}
+              onClick={() => {
+                if (done) return reopenMemo(memo.id)
+                setJustDone(true)
+                completeMemo(memo.id)
+              }}
             >
               <span className="tc-dot">{ICONS.check}</span>
             </button>
@@ -280,6 +375,7 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
             <button className="x" onClick={onClose} aria-label="닫기" title="닫기">×</button>
           )}
         </div>
+        {done && <ResultBlock key={memo.id} memo={memo} autoFocus={justDone && !narrow} />}
         {/* 등록되는 순간 예정·D-day 줄이 살짝 떠오르며 자리를 잡는다 — "이 일이 8/12에 걸렸다" */}
         <div className={'panel-meta' + (flash === 'reg' ? ' meta-settle' : '')}>
           {/* 일정 칸 — 하루 종일 / 시작 / 종료 / 반복 / 미리 알림 (2026-09-15 아이폰 달력식 개편).

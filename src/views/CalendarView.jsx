@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { fmtDate, fmtPeriod, memoStatus, STATUS_LABEL, diffDays, shortName, shortTitle } from '../derive'
+import { fmtDate, fmtPeriod, memoStatus, STATUS_LABEL, diffDays, shortName, shortTitle, resultLine } from '../derive'
 import { todayStr, addDays } from '../parser'
 import {
   addMemo, updateMemo, setDayOrder, getMemos, purgeMemos,
@@ -983,6 +983,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
               <span className="row-title">
                 {timeOf(e) && <b className="ev-time">{timeOf(e)}</b>}
                 {e.text}
+                {memoStatus(e.m) === 'done' && resultLine(e.m) && <span className="res-line"> — {resultLine(e.m)}</span>}
               </span>
               <span className="row-move" onClick={(ev) => ev.stopPropagation()}>
                 {/* 바로 완료 — 상세를 열지 않고 줄에서 끝낸다. 완료된 줄은 다시 누르면 되돌린다 */}
