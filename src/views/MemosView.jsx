@@ -676,8 +676,9 @@ function TimelineView({ memos, dayOrder, onOpen, renderDetail }) {
                               className={'tlv-bar tlv-' + st}
                               style={{ gridColumn: `${sd} / ${ed + 1}` }}
                               onClick={() => onOpen(m.id)}
-                              onMouseEnter={(ev) => setHover({ m, s, e, x: ev.clientX, y: ev.clientY })}
-                              onMouseLeave={() => setHover(null)}
+                              // 마우스일 때만 — 폰에서 누르면 카드가 떠서 상세를 가리고 안 닫혔다 (2026-12-07)
+                              onPointerEnter={(ev) => ev.pointerType === 'mouse' && setHover({ m, s, e, x: ev.clientX, y: ev.clientY })}
+                              onPointerLeave={() => setHover(null)}
                             />
                           </div>
                         </div>
