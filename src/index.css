@@ -6515,3 +6515,314 @@ main {
     width: 150px;
   }
 }
+
+/* ==========================================================================
+   주간보고 초안 (2026-12-07) — 보기 바꾸기의 '주간보고'. src/views/ReportView.jsx
+   PC = 표 한 장 (분야 | 한 일 | 다음 주 할 일), 폰 = 분야마다 카드 (한 일 → 다음 주)
+   ========================================================================== */
+.rp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rp-range {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  text-align: center;
+  min-width: 190px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-rel {
+  margin-left: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.rp-copy {
+  margin-left: auto;
+  background: var(--blue-strong);
+  border-color: var(--blue-strong);
+  color: #fff;
+  font-weight: 600;
+}
+
+.rp-copy:hover {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.rp-copy:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.rp-sum {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  margin: 0 0 14px 2px;
+}
+
+.rp-empty {
+  color: var(--faint);
+  padding: 40px 0;
+  text-align: center;
+}
+
+.rp-table {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.rp-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr);
+  border-bottom: 1px solid #f0f2f4;
+}
+
+.rp-row:last-child {
+  border-bottom: none;
+}
+
+.rp-row > div {
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.rp-row > div + div {
+  border-left: 1px solid #f0f2f4;
+}
+
+.rp-colhead {
+  border-bottom: 1px solid var(--border);
+}
+
+.rp-colhead > div {
+  font-size: var(--fs-sm);
+  color: var(--faint);
+  font-weight: 600;
+}
+
+.rp-area {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 700;
+}
+
+.rp-area-won {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-none .rp-area {
+  color: var(--amber);
+}
+
+.rp-nil {
+  color: var(--faint);
+}
+
+.rp-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 4px;
+  margin: 0 -4px;
+  border-radius: 5px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.rp-line:hover {
+  background: var(--fill);
+}
+
+.rp-date {
+  flex: none;
+  width: 34px;
+  color: var(--faint);
+  font-size: var(--fs-sm);
+  padding-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.rp-t {
+  font-weight: 600;
+}
+
+.rp-sub,
+.rp-month {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.rp-won {
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-caret {
+  margin-left: 6px;
+  color: var(--faint);
+  font-size: var(--fs-sm);
+}
+
+.rp-group.open .rp-t {
+  color: var(--blue);
+}
+
+/* 묶음을 펼친 회차 줄 — 한 칸 들여서 */
+.rp-subline {
+  margin-left: 30px;
+}
+
+.rp-subline .rp-t {
+  font-weight: 400;
+}
+
+/* 분야 바꾸기 — 글자 위에 투명한 고르기 칸을 얹었다(누르면 기기의 목록이 뜬다). PC는 줄에 올렸을 때만 */
+.rp-pick {
+  position: relative;
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--faint);
+  padding: 0 4px;
+  border-radius: 4px;
+  opacity: 0;
+}
+
+.rp-line:hover .rp-pick,
+.rp-pick:focus-within,
+.rp-pick.need {
+  opacity: 1;
+}
+
+.rp-pick:hover {
+  color: var(--blue);
+  background: var(--blue-bg);
+}
+
+.rp-pick.need {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.rp-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.rp-col-label {
+  display: none;
+}
+
+/* 폰: 분야마다 카드 */
+@media (max-width: 899px) {
+  .rp-head {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .rp-head button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .rp-range {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rp-rel {
+    display: block;
+    margin-left: 0;
+  }
+
+  .rp-copy {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+  }
+
+  .rp-table {
+    border: none;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rp-row {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    padding: 12px 14px 8px;
+  }
+
+  .rp-row:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rp-row > div {
+    padding: 0;
+  }
+
+  .rp-row > div + div {
+    border-left: none;
+  }
+
+  .rp-area {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: var(--fs-title);
+    margin-bottom: 2px;
+  }
+
+  .rp-col-label {
+    display: block;
+    font-size: var(--fs-label);
+    font-weight: 600;
+    color: var(--muted);
+    padding: 8px 0 2px;
+  }
+
+  .rp-line {
+    min-height: 40px;
+    align-items: center;
+    padding: 6px 4px;
+  }
+
+  .rp-subline {
+    margin-left: 16px;
+  }
+
+  .rp-pick {
+    opacity: 1;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+  }
+
+  .rp-detail {
+    margin: 4px -6px;
+  }
+}

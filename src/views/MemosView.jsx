@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CalendarView from './CalendarView'
+import ReportView from './ReportView'
 import { peekCalJump } from '../calJump'
 import { memoStatus, fmtDate, fmtPeriod, diffDays, STATUS_LABEL, dueAnchor, dueBadge, shortTitle, resultLine } from '../derive'
 import { completeMemo, reopenMemo, updateMemo, setDayOrder, alarmItems, addMemo } from '../store'
@@ -746,6 +747,8 @@ const VIEWS = [
   ['calendar', '달력', ICONS.calendar],
   ['table', '표', ICONS.table],
   ['timeline', '타임라인', ICONS.timeline],
+  // 주간보고 초안 (2026-12-07) — 메뉴를 늘리지 않고 보기 하나로 (ReportView.jsx)
+  ['report', '주간보고', ICONS.report],
 ]
 
 // 보기 고르기 (2026-11-09, 사용자: "보드/달력/표/타임라인을 아이콘 하나로 줄인 다음에 클릭하면
@@ -1014,6 +1017,9 @@ export default function MemosView({ memos, routines = [], dayOrder, onOpen, onCo
         <TableView memos={list} dayOrder={dayOrder} words={words} flat={false} onOpen={onOpen} onCompose={onCompose} renderDetail={renderDetail} />
       )}
       {view === 'timeline' && <TimelineView memos={list} dayOrder={dayOrder} onOpen={onOpen} renderDetail={renderDetail} />}
+      {view === 'report' && (
+        <ReportView memos={list} allMemos={memos} routines={routines} onOpen={onOpen} renderDetail={renderDetail} />
+      )}
       {keepHits.length > 0 && (
         <div className="kb-keep">
           <div className="done-divider">검색에 걸린 보관 메모 · {keepHits.length}건</div>

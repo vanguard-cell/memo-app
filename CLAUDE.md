@@ -30,9 +30,9 @@
 ## 구조
 
 - Vite + React (JS, TS 아님). 실행 `npm run dev`(포트 5173), 빌드 `npm run build`.
-- 화면: 왼쪽 메뉴 = 메모(보드·표·타임라인·달력 보기) · 루틴 · 보관, 아래 아이콘 = 휴지통·백업·가져오기.
+- 화면: 왼쪽 메뉴 = 메모(보드·표·타임라인·달력·주간보고 보기) · 루틴 · 보관, 아래 아이콘 = 휴지통·백업·가져오기.
 - `src/store.js` — 상태 전부 (localStorage 키 `hds-memo-data-v1`, useSyncExternalStore) + Supabase 동기화. `migrate()`가 로드 시 옛 데이터를 현재 스키마로 바꾼다 — 스키마를 바꾸면 여기에 마이그레이션 추가.
-- `src/views/` — MemosView(메모: 보드·표·타임라인), CalendarView(달력), RoutineView(루틴 격자), KeepView(보관 카드), TrashView(휴지통).
+- `src/views/` — MemosView(메모: 보드·표·타임라인), CalendarView(달력), ReportView(주간보고 — 데이터는 `report.js`), RoutineView(루틴 격자), KeepView(보관 카드), TrashView(휴지통).
 - `src/components/` — MemoDetail(상세 패널), ScheduleFields(일정 칸·반복·미리 알림), Timeline(진행 기록), FileSection(파일 첨부), TagSuggest(`[` 말머리), ErrorBoundary, Login, SendToDateBtn.
 - 그 밖: `areas.js`(분야 목록·추정 `guessArea`), `parser.js`(날짜 유틸·인식), `derive.js`(상태·날짜 표시), `schedule.js`(일정 계산·`splitTime`·`weeklyAhead`), `importXlsx.js`(엑셀 가져오기), `macro.js`(거시경제 일정), `holidays.js`, `files.js`, `supabase.js`, `useIsNarrow.js`(폰 판정, <900px).
 - 상태는 자동 파생: 할일 → 진행중(체크가 하나라도 됨) → 완료. status 필드는 'open'/'done'만.
@@ -56,6 +56,6 @@
 
 ## 진행 중인 과제
 
-- **보고서 원본 만들기 3단계 (2026-11-06 중간점검, 사용자: "크게크게 가져가자")**: 1단계 기반(체크한 날·분야·법정 의무 루틴 완료) → 2단계 대장(표)·금액·합치기 (완료 결과 한 줄 + 금액은 2026-12-07 들어감 — 개발노트 `완료 결과 한 줄`) → 3단계 주간보고 초안·연말 업무성과표. 결과·계획은 개발노트 `보고서 중간점검`. 보고서 양식은 [양식/README.md](양식/README.md)(회사 문서는 커밋 금지).
+- **보고서 원본 만들기 3단계 (2026-11-06 중간점검, 사용자: "크게크게 가져가자")**: 1단계 기반(체크한 날·분야·법정 의무 루틴 완료) → 2단계 대장(표)·금액·합치기 (완료 결과 한 줄 + 금액은 2026-12-07 들어감 — 개발노트 `완료 결과 한 줄`) → 3단계 주간보고 초안(2026-12-07 보기 '주간보고', 목~수 — 개발노트 `주간보고 초안`)·연말 업무성과표. 결과·계획은 개발노트 `보고서 중간점검`. 보고서 양식은 [양식/README.md](양식/README.md)(회사 문서는 커밋 금지).
 - UI 재편(노션 모티브, "프로그램 같은 느낌"): [UI재편-스펙.md](UI재편-스펙.md).
 - PWA 폰 푸시 알림 → **아침 알림**으로 시작 (2026-12-05). 다음 후보: 시간 정해진 일 직전 알림 등.
