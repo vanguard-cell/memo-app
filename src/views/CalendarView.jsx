@@ -208,6 +208,30 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
   // 줄 끝 ✓로 막 완료한 메모 — 상세를 열고(PC는 결과 칸에 커서) 그 줄은 제자리에 둔다 (2026-12-07,
   // 사용자: "오른쪽 목록 끝에 체크로 할 때는 (결과 칸이) 잘 안 보인다"). 예전 ✓는 상세를 열지 않았다(2026-10-19)
   const [doneNowId, setDoneNowId] = useState(null)
+
+  // 밀린 일 (2026-12-08, 사용자: "날짜가 지났는데 못한 일을 오늘 날짜로 자동으로 옮기는 게 맞나" → 검토 후
+  // "날짜는 그대로, 오늘 목록에만 같이 보여주기"로 결정). 날짜를 실제로 오늘로 바꾸면 "n일째"가 사라지고,
+  // 매주 반복이 그 요일로 밀리고(다음 회차 = 지금 날짜 + 7일), 루틴 회차·보고서의 밀림·미룬 횟수가 틀어지고,
+  // 기기마다 아침에 한꺼번에 고쳐 올려 동기화가 위험하다 — 재도입 금지. 개발노트 `밀린 일`.
+  // 오늘을 고르면 목록 맨 위에 "밀린 일 n"(접힘 — 펼침은 이 기기에 기억). 줄을 달력 칸에 끌어 놓으면 그 날로 옮긴다.
+  const lastDayOf = (m) => m.due || (m.period && m.period.end) || null
+  const [lateOpen, setLateOpen] = useState(() => {
+    try {
+      return localStorage.getItem('cal-late-open') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleLate = () => {
+    const v = !lateOpen
+    setLateOpen(v)
+    try {
+      localStorage.setItem('cal-late-open', v ? '1' : '0')
+    } catch {
+      /* 저장 못 해도 지금 화면은 그대로 */
+    }
+  }
+
   function checkRow(m) {
     if (memoStatus(m) === 'done') return reopenMemo(m.id)
     // 매주 반복은 완료하면 다음 주로 넘어가기만 한다 — 결과 칸이 없으니 열지 않는다
@@ -688,6 +712,19 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
     jumpTo(nd.getFullYear(), nd.getMonth())
   }
 
+  // 밀린 일 — 오늘을 골랐을 때만. 날짜(하루짜리는 그날, 기간은 끝나는 날)가 지났고 안 끝난 것, 오래된 순.
+  // 상세를 연 채 완료한 줄은 닫을 때까지 그대로(statusOf). 보관(날짜 없음)은 안 걸린다.
+  const late =
+    sel === today
+      ? memos
+          .filter((m) => {
+            if (m.keep) return false
+            const d = lastDayOf(m)
+            return !!d && d < today && statusOf(m) !== 'done'
+          })
+          .sort((a, b) => (lastDayOf(a) < lastDayOf(b) ? -1 : lastDayOf(a) > lastDayOf(b) ? 1 : 0))
+      : []
+
   // cal-open = 오른쪽에 목록·상세가 떠 있는 상태. 그때만 달력이 왼쪽으로 줄어든다
   // (평소엔 화면을 다 써서 칸 글자가 덜 잘린다 — 2026-08-11 사용자 지시)
   return (
@@ -944,6 +981,69 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
           </div>
           {/* 날짜 목록 위의 "바로 추가" 칸은 2026-11-09 없앴다 — 메모 화면 맨 위 검색칸이 새 메모 칸이다
               ("11/20 우미린 잔금" Enter). PC 칸의 + 는 그대로. 재도입 금지 */}
+          {late.length > 0 && (
+            <button
+              type="button"
+              className={'cal-late-head' + (lateOpen ? ' open' : '')}
+              aria-expanded={lateOpen}
+              onClick={toggleLate}
+            >
+              <span className="cal-late-caret" aria-hidden="true">{lateOpen ? '▾' : '▸'}</span>
+              밀린 일 <b>{late.length}</b>
+            </button>
+          )}
+          {lateOpen &&
+            late.map((m) => {
+              const d = renderDetail ? renderDetail(m.id) : null
+              if (d) return <Fragment key={'late' + m.id}>{d}</Fragment>
+              const day = lastDayOf(m)
+              const done = memoStatus(m) === 'done'
+              return (
+                <div
+                  key={'late' + m.id}
+                  className={
+                    'row row-late' +
+                    (done ? ' done' : '') +
+                    (localOpenId === m.id ? ' row-sel' : '') +
+                    (m.tentative ? ' row-tent' : '')
+                  }
+                  draggable
+                  onDragStart={(ev) => {
+                    // 달력 칸에 놓으면 그 날로 (칸의 onDrop → moveEvent). 목록 줄 순서 바꾸기(reorder)엔 안 걸린다
+                    ev.dataTransfer.setData(
+                      'text/plain',
+                      JSON.stringify({ kind: 'late', id: m.id, date: day, type: m.due ? 'due' : 'end' })
+                    )
+                    ev.dataTransfer.effectAllowed = 'move'
+                  }}
+                  onClick={() => openDetail(m.id)}
+                >
+                  {done ? (
+                    <span className="badge st-done">{STATUS_LABEL.done}</span>
+                  ) : (
+                    <span className="badge ev-end">{diffDays(today, day)}일째</span>
+                  )}
+                  <span className="row-title">
+                    {m.time && <b className="ev-time">{m.time}</b>}
+                    {shortTitle(m, today)}
+                    {done && resultLine(m) && <span className="res-line">— {resultLine(m)}</span>}
+                  </span>
+                  <span className="row-date">
+                    {Number(day.slice(5, 7))}/{Number(day.slice(8, 10))}
+                  </span>
+                  <span className="row-move" onClick={(ev) => ev.stopPropagation()}>
+                    <button
+                      className={'row-done' + (done ? ' on' : '')}
+                      aria-label={done ? '완료 취소' : '완료'}
+                      title={done ? '완료 취소' : '완료'}
+                      onClick={() => checkRow(m)}
+                    >
+                      ✓
+                    </button>
+                  </span>
+                </div>
+              )
+            })}
           {(events[sel] || []).length === 0 && longSpanning(sel).length === 0 && !(alarms[sel] || []).length &&
             !(weekly[sel] || []).length && !(ghosts[sel] || []).length && (
             <div className="empty small">이 날짜에 걸린 기록이 없습니다</div>
@@ -1057,7 +1157,9 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
           {(alarms[sel] || []).map((it) => {
             const owner = it.memo || null
             // 폰: 그 일정이 이 날짜 목록에 줄로 없으면(알림 날 ≠ 일정 날) 여기서 상세를 펼친다
-            const hasRow = owner && (events[sel] || []).some((e) => e.m.id === owner.id)
+            const hasRow =
+              owner &&
+              ((events[sel] || []).some((e) => e.m.id === owner.id) || (lateOpen && late.some((x) => x.id === owner.id)))
             const d = owner && !hasRow && renderDetail ? renderDetail(owner.id) : null
             if (d) return <Fragment key={'a' + it.key}>{d}</Fragment>
             const dd = diffDays(it.base, sel)

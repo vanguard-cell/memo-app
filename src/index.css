@@ -6879,3 +6879,38 @@ main {
     align-items: center;
   }
 }
+
+/* 달력 오늘 목록의 "밀린 일 n" (2026-12-08) — 날짜는 그대로 두고 오늘 목록 맨 위에 접어서 같이 보여준다 */
+.cal-late-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.cal-late-head b {
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-late-caret {
+  color: var(--faint);
+  font-size: var(--fs-sm);
+  width: 10px;
+}
+
+.cal-late-head.open {
+  margin-bottom: 6px;
+}
+
+@media (max-width: 899px) {
+  .cal-late-head {
+    min-height: 42px;
+  }
+}
