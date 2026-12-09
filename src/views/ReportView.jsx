@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
-import { buildWeekly, weekStartOf, reportSamples, weeklyText, mdw, md } from '../report'
+import { buildWeekly, weekStartOf, reportSamples, formText, mdw, md } from '../report'
 import { fmtWon } from '../derive'
 import { setArea, setRoutineArea } from '../store'
 import { AREAS } from '../areas'
@@ -8,7 +8,7 @@ import useHeldStatus from '../useHeldStatus'
 import useIsNarrow from '../useIsNarrow'
 
 // 주간보고 초안 (2026-12-07) — 보기 바꾸기의 다섯째 보기. 데이터 규칙은 src/report.js.
-// 분야 × (이번 주 한 일 | 다음 주 할 일). 줄을 누르면 상세(결과 한 줄·금액을 거기서 쓴다).
+// 분야 × (실적 = 이번 주 한 일 | 계획 = 다음 주 할 일 — 회사 양식 칸 이름을 따랐다). 줄을 누르면 상세(결과 한 줄·금액을 거기서 쓴다).
 // 분야가 틀렸으면 줄 끝 "분야"로 고르거나 줄을 다른 분야 칸으로 끌어 놓는다 — 상세의 분야 칸은 2026-11-09에 뺐고,
 // 고칠 곳은 보고서 화면에 두기로 했다.
 
@@ -56,7 +56,7 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
   // 목요일은 주가 막 시작한 날 — 주간보고를 쓰는 날이라 끝난 주(지난 목~어제 수)를 먼저 보여준다
   const [start, setStart] = useState(() => (today === thisWeek ? addDays(thisWeek, -7) : thisWeek))
   const [openGroups, setOpenGroups] = useState(() => new Set())
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState(null) // 'done' | 'next' — 방금 복사한 칸
   const statusOf = useHeldStatus(renderDetail)
   // 끌어서 분야 옮기기 (2026-12-07, 사용자: "미분류나 다른칸으로 드래그해서 옮기기 가능?").
   // 브라우저 기본 끌기(draggable) — 달력 목록과 같은 길이라 아이폰은 길게 눌러 끈다.
@@ -70,11 +70,13 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
 
   const rel = start === thisWeek ? '이번 주' : start === addDays(thisWeek, -7) ? '지난주' : start === addDays(thisWeek, 7) ? '다음 주' : ''
 
-  function copy() {
-    const text = weeklyText(r)
+  // 양식의 내 Part 칸이 둘(금주 실적·계획)이라 복사도 칸마다 (2026-12-09, 사용자가 준 양식 기준)
+  const texts = { done: formText(r, 'done'), next: formText(r, 'next') }
+  function copy(col) {
+    const text = texts[col]
     const done = () => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
+      setCopied(col)
+      setTimeout(() => setCopied((c) => (c === col ? null : c)), 1500)
     }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text) && done())
@@ -231,9 +233,14 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
             이번 주
           </button>
         )}
-        <button className="rp-copy" onClick={copy} disabled={!r.sections.length}>
-          {copied ? '복사됨' : '글로 복사'}
-        </button>
+        <span className="rp-copies">
+          <button className="rp-copy" onClick={() => copy('done')} disabled={!texts.done}>
+            {copied === 'done' ? '복사됨' : '실적 복사'}
+          </button>
+          <button className="rp-copy" onClick={() => copy('next')} disabled={!texts.next}>
+            {copied === 'next' ? '복사됨' : '계획 복사'}
+          </button>
+        </span>
       </div>
       <div className="rp-sum">
         끝낸 일 {r.doneCount}건{r.activeCount > 0 && ` · 진행 중 ${r.activeCount}건`}
@@ -246,8 +253,8 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
           {!narrow && (
             <div className="rp-row rp-colhead">
               <div>분야</div>
-              <div>한 일 · {md(r.start)}~{md(r.end)}</div>
-              <div>다음 주 할 일 · {md(r.ns)}~{md(r.ne)}</div>
+              <div>실적 · {md(r.start)}~{md(r.end)}</div>
+              <div>계획 · {md(r.ns)}~{md(r.ne)}</div>
             </div>
           )}
           {r.sections.map((s) => (
@@ -261,11 +268,11 @@ export default function ReportView({ memos, allMemos, routines, onOpen, renderDe
                 {s.amount > 0 && <span className="rp-area-won">{fmtWon(s.amount)}</span>}
               </div>
               <div className="rp-col">
-                {narrow && s.done.length > 0 && <div className="rp-col-label">한 일</div>}
+                {narrow && s.done.length > 0 && <div className="rp-col-label">실적</div>}
                 {s.done.length ? lines(s.done, 'done', s.area) : !narrow && <span className="rp-nil">—</span>}
               </div>
               <div className="rp-col">
-                {narrow && s.next.length > 0 && <div className="rp-col-label">다음 주</div>}
+                {narrow && s.next.length > 0 && <div className="rp-col-label">계획</div>}
                 {s.next.length ? lines(s.next, 'next', s.area) : !narrow && <span className="rp-nil">—</span>}
               </div>
             </section>

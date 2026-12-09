@@ -150,42 +150,67 @@ export function buildWeekly({ memos, routines, samples, start, today, isDone = (
   return { start, end, ns, ne, sections, doneCount, activeCount, amount, areaOf }
 }
 
-// ---------- 글로 복사 ----------
+// ---------- 양식 칸에 붙여 넣을 글 (2026-12-09) ----------
+// 회사 주간 업무 양식(표: 구분 | 금주 실적 | 계획 | 담당자)의 내 Part 칸 두 개에 그대로 붙여 넣는 모양.
+// 사용자가 낸 보고서의 줄 모양을 따랐다 — 실적: "[분야]" 머리 + "할 일 – 결과 (12/1)", 진행 중인 건 맨 끝
+// "[진행중]"에 모아서. 계획: 머리 없이 "할 일 – 12/7". 줄머리 기호("- ")는 안 붙인다(양식에 없다).
+// 회사 양식 파일은 공개 저장소라 커밋하지 않는다 — 여기엔 칸 모양만. 개발노트 `주간보고 초안` ⑩
 const won = (n) => (n > 0 ? n.toLocaleString('ko-KR') + '원' : '')
-const TAG_TEXT = { active: '진행 중', late: '밀림', done: '완료' }
-
-export function lineText(l, col) {
-  const parts = []
-  if (col === 'next') parts.push(md(l.date))
-  if (l.group) {
-    parts.push(`${l.group} ${l.items.length}건${l.month ? ` (${l.month})` : ''}: ${l.names.join(', ')}`)
-  } else {
-    const m = l.m
-    let t = m.title || '제목 없음'
-    const res = (m.result || '').trim()
-    if (l.sub) t += ` — ${l.sub}`
-    else if (col === 'done' && res) t += ` — ${res}`
-    if (l.repeat > 1) t += ` (${l.repeat}회)`
-    parts.push(t)
+const firstLine = (s) => String(s || '').split('\n')[0].trim()
+// 줄 제목 — 말머리는 뒤로("[전표]○○ 월세" → "○○ 월세 전표"), 루틴 회차의 "— 11월분"은 앞으로("11월 ○○").
+// 양식에선 [ ]가 분야 머리라 줄 안의 [ ]는 헷갈린다
+function formTitle(m) {
+  let t = (m.title || '').trim()
+  let month = ''
+  const k = t.match(/\s*—\s*(\d{1,2})월분$/)
+  if (k) {
+    month = `${Number(k[1])}월 `
+    t = t.slice(0, k.index).trim()
   }
-  let s = parts.join(' ')
-  if (l.amount) s += ` · ${won(l.amount)}`
-  if (l.tag && TAG_TEXT[l.tag]) s += ` (${TAG_TEXT[l.tag]})`
-  return s
+  const tags = []
+  t = t
+    .replace(/^(\s*\[[^\]]*\]\s*)+/, (all) => {
+      all.replace(/\[([^\]]*)\]/g, (_, x) => tags.push(x.trim()))
+      return ''
+    })
+    .trim()
+  const tail = tags.filter(Boolean).join('·')
+  if (!t) return month + (tail || '제목 없음')
+  return month + t + (tail ? ` ${tail}` : '')
+}
+const groupHead = (l) => `${l.group} ${l.items.length}건${l.month ? ` (${l.month})` : ''}: ${l.names.join(', ')}`
+
+function doneLine(l) {
+  if (l.group) return groupHead(l) + (l.amount ? ` – ${won(l.amount)}` : '')
+  const t = formTitle(l.m)
+  if (l.tag === 'active') return l.sub ? `${t} – ${firstLine(l.sub)}` : t
+  const tail = [firstLine(l.m.result), won(l.amount || 0)].filter(Boolean).join(', ')
+  return (tail ? `${t} – ${tail}` : t) + (l.repeat > 1 ? ` (${l.repeat}회)` : ` (${md(l.date)})`)
 }
 
-export function weeklyText(r) {
-  const out = [`주간보고 ${mdw(r.start)} ~ ${mdw(r.end)}`]
-  for (const s of r.sections) {
-    out.push('', `[${s.label}]`)
-    if (s.done.length) {
-      out.push('한 일')
-      for (const l of s.done) out.push(`- ${lineText(l, 'done')}`)
-    }
-    if (s.next.length) {
-      out.push('다음 주')
-      for (const l of s.next) out.push(`- ${lineText(l, 'next')}`)
-    }
+function planLine(l) {
+  const when = l.tag === 'late' ? `지연(${md(l.date)})` : l.tag === 'done' ? `${md(l.date)} 완료` : md(l.date)
+  return `${l.group ? groupHead(l) : formTitle(l.m)} – ${when}`
+}
+
+// col: 'done' = 금주 실적 칸, 'next' = 계획 칸
+export function formText(r, col) {
+  if (col === 'next') {
+    // 날짜순, 밀린 것은 맨 끝
+    const all = r.sections.flatMap((s) => s.next)
+    const key = (l) => (l.tag === 'late' ? '1' : '0') + l.date
+    return all
+      .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+      .map(planLine)
+      .join('\n')
   }
+  const out = []
+  const active = []
+  for (const s of r.sections) {
+    const lines = s.done.filter((l) => l.tag !== 'active')
+    active.push(...s.done.filter((l) => l.tag === 'active'))
+    if (lines.length) out.push(`[${s.area ? s.label : '기타'}]`, ...lines.map(doneLine))
+  }
+  if (active.length) out.push('[진행중]', ...active.map(doneLine))
   return out.join('\n')
 }

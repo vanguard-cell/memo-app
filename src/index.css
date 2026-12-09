@@ -6547,8 +6547,14 @@ main {
   color: var(--muted);
 }
 
-.rp-copy {
+/* 양식 칸이 둘(금주 실적·계획)이라 복사 버튼도 둘 (2026-12-09) */
+.rp-copies {
   margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.rp-copy {
   background: var(--blue-strong);
   border-color: var(--blue-strong);
   color: #fff;
@@ -6760,9 +6766,14 @@ main {
     margin-left: 0;
   }
 
-  .rp-copy {
+  .rp-copies {
     flex-basis: 100%;
     margin: 4px 0 0;
+  }
+
+  .rp-copy {
+    flex: 1;
+    min-height: 42px;
   }
 
   .rp-table {
