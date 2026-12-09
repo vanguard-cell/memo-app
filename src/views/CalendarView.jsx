@@ -8,7 +8,7 @@ import {
   alarmItems, checkAlarm, uncheckAlarm, checkRoutineAlarm,
 } from '../store'
 import { holiday, holidayLabel } from '../holidays'
-import MemoDetail from '../components/MemoDetail'
+import MemoDetail, { ResultBlock } from '../components/MemoDetail'
 import useIsNarrow from '../useIsNarrow'
 import { subscribeMacro, getMacro, macroByDate } from '../macro'
 import { weeklyAhead } from '../schedule'
@@ -199,15 +199,33 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
     if (narrow) return onOpen(id)
     if (localOpenId === id) return closeLocal()
     if (localOpenId) discardIfEmptyDraft(localOpenId)
-    setDoneNowId(null)
     setLocalOpenId(id)
   }
   const localOpen = !narrow && localOpenId ? memos.find((m) => m.id === localOpenId) : null
+  // 줄 끝 ✓로 막 완료한 메모 — 그 줄 바로 아래에 결과 한 줄 칸만 띄운다(PC는 커서까지). Enter·Esc·바깥을
+  // 누르면 닫힌다. 그동안 줄은 제자리. 2026-12-07엔 상세를 통째로 열었는데(사용자: "목록 끝 체크로 할 때는
+  // 결과 칸이 잘 안 보인다") 상세가 목록을 덮어 불편하다고 해서(2026-12-09) 결과 칸만 남겼다. 예전 ✓는 아무것도
+  // 안 열었다(2026-10-19). 개발노트 `완료 결과 한 줄` ⑥
+  const [quickId, setQuickId] = useState(null)
+  const quickRef = useRef(null)
+  useEffect(() => {
+    if (!quickId) return
+    const off = (ev) => {
+      if (!quickRef.current || !quickRef.current.contains(ev.target)) setQuickId(null)
+    }
+    document.addEventListener('pointerdown', off)
+    return () => document.removeEventListener('pointerdown', off)
+  }, [quickId])
+  const quickLine = (m) =>
+    quickId === m.id && memoStatus(m) === 'done' ? (
+      <div className="row-quick" ref={quickRef}>
+        <ResultBlock memo={m} autoFocus={!narrow} onDone={() => setQuickId(null)} bare />
+      </div>
+    ) : null
   // 열려 있는 메모는 연 순간의 상태 자리에 — 완료해도 목록 맨 아래로 내려가지 않게 (useHeldStatus.js)
-  const statusOf = useHeldStatus((id) => localOpenId === id || (renderDetail ? renderDetail(id) : null))
-  // 줄 끝 ✓로 막 완료한 메모 — 상세를 열고(PC는 결과 칸에 커서) 그 줄은 제자리에 둔다 (2026-12-07,
-  // 사용자: "오른쪽 목록 끝에 체크로 할 때는 (결과 칸이) 잘 안 보인다"). 예전 ✓는 상세를 열지 않았다(2026-10-19)
-  const [doneNowId, setDoneNowId] = useState(null)
+  const statusOf = useHeldStatus(
+    (id) => quickId === id || localOpenId === id || (renderDetail ? renderDetail(id) : null)
+  )
 
   // 밀린 일 (2026-12-08, 사용자: "날짜가 지났는데 못한 일을 오늘 날짜로 자동으로 옮기는 게 맞나" → 검토 후
   // "날짜는 그대로, 오늘 목록에만 같이 보여주기"로 결정). 날짜를 실제로 오늘로 바꾸면 "n일째"가 사라지고,
@@ -234,15 +252,11 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
 
   function checkRow(m) {
     if (memoStatus(m) === 'done') return reopenMemo(m.id)
-    // 매주 반복은 완료하면 다음 주로 넘어가기만 한다 — 결과 칸이 없으니 열지 않는다
-    if (m.repeat && m.due) return completeMemo(m.id)
+    // 매주 반복은 완료하면 다음 주로 넘어가기만 한다 — 결과 칸이 없으니 띄우지 않는다
+    // 그 메모 상세가 이미 열려 있으면 상세의 결과 칸이 보이니 줄 아래 칸은 안 띄운다
+    if ((m.repeat && m.due) || localOpenId === m.id) return completeMemo(m.id)
     statusOf.hold(m)
-    if (narrow) onOpen(m.id)
-    else {
-      if (localOpenId && localOpenId !== m.id) discardIfEmptyDraft(localOpenId)
-      setLocalOpenId(m.id)
-      setDoneNowId(m.id)
-    }
+    setQuickId(m.id)
     completeMemo(m.id)
   }
 
@@ -999,8 +1013,8 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
               const day = lastDayOf(m)
               const done = memoStatus(m) === 'done'
               return (
+                <Fragment key={'late' + m.id}>
                 <div
-                  key={'late' + m.id}
                   className={
                     'row row-late' +
                     (done ? ' done' : '') +
@@ -1042,6 +1056,8 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
                     </button>
                   </span>
                 </div>
+                {quickLine(m)}
+                </Fragment>
               )
             })}
           {(events[sel] || []).length === 0 && longSpanning(sel).length === 0 && !(alarms[sel] || []).length &&
@@ -1106,7 +1122,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
                 {memoStatus(e.m) === 'done' && resultLine(e.m) && <span className="res-line">— {resultLine(e.m)}</span>}
               </span>
               <span className="row-move" onClick={(ev) => ev.stopPropagation()}>
-                {/* 바로 완료 — 상세를 열지 않고 줄에서 끝낸다. 완료된 줄은 다시 누르면 되돌린다 */}
+                {/* 바로 완료 — 상세는 안 열고 줄 아래에 결과 칸만(quickLine). 완료된 줄은 다시 누르면 되돌린다 */}
                 <button
                   className={'row-done' + (memoStatus(e.m) === 'done' ? ' on' : '')}
                   aria-label={memoStatus(e.m) === 'done' ? '완료 취소' : '완료'}
@@ -1117,6 +1133,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
                 </button>
               </span>
             </div>
+            {quickLine(e.m)}
             </Fragment>
             )
           })}
@@ -1203,7 +1220,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
         </div>
           )}
           {localOpen && (
-            <MemoDetail key={localOpen.id} memo={localOpen} onOpen={openDetail} onClose={closeLocal} focusResult={doneNowId === localOpen.id} />
+            <MemoDetail key={localOpen.id} memo={localOpen} onOpen={openDetail} onClose={closeLocal} />
           )}
         </div>
       )}

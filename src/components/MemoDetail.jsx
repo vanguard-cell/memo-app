@@ -24,7 +24,8 @@ const wonText = (n) => (Number.isFinite(n) && n > 0 ? n.toLocaleString('ko-KR') 
 // 완료 결과 한 줄 + 금액 (2026-12-07, 사용자: "완료 결과 금액부터 진행해봐") — 주간·연간보고의 재료.
 // 완료된 메모에만 제목 바로 아래에 뜬다. 안 써도 된다(버튼 없음 — 완료는 동그라미 한 번 그대로).
 // 저장 버튼 없이 Enter·칸에서 빠질 때·패널이 닫힐 때 저장. 상세에서 막 완료했으면(PC) 결과 칸에 커서.
-function ResultBlock({ memo, autoFocus }) {
+// 달력 목록 끝 ✓도 이걸 그 줄 바로 아래에 띄운다(bare — '결과' 제목 없이, onDone — Enter·Esc에 닫기).
+export function ResultBlock({ memo, autoFocus, onDone, bare }) {
   const [res, setRes] = useState(memo.result || '')
   const [amt, setAmt] = useState(wonText(memo.amount))
   const cur = useRef({ res: memo.result || '', amt: wonText(memo.amount) })
@@ -64,18 +65,22 @@ function ResultBlock({ memo, autoFocus }) {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault()
       e.currentTarget.blur()
+      if (onDone) onDone()
     }
-    if (e.key === 'Escape') e.currentTarget.blur()
+    if (e.key === 'Escape') {
+      e.currentTarget.blur()
+      if (onDone) onDone()
+    }
   }
   return (
-    <div className="panel-result">
-      <div className="panel-sec-label">결과</div>
+    <div className={bare ? 'res-bare' : 'panel-result'}>
+      {!bare && <div className="panel-sec-label">결과</div>}
       <div className="res-row">
         <input
           className="res-input res-text"
           value={res}
           autoFocus={autoFocus}
-          placeholder="어떻게 끝났나 한 줄 — 예: 히터 교체, 정상 작동"
+          placeholder={bare ? '결과 한 줄 — 예: 히터 교체' : '어떻게 끝났나 한 줄 — 예: 히터 교체, 정상 작동'}
           aria-label="결과 한 줄"
           onChange={(e) => {
             setRes(e.target.value)
@@ -107,7 +112,7 @@ function ResultBlock({ memo, autoFocus }) {
   )
 }
 
-export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, closing, focusResult }) {
+export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, closing }) {
   const linkedWork = memo.fromWork ? works.find((w) => w.id === memo.fromWork) : null
   // 작업 설명 — 진행기록(시간순 줄)과 달리 "이 일이 뭔지"를 적어두는 고정 칸.
   // 저장 버튼 없이 자동 저장한다: 타이핑이 멎으면 0.7초 뒤, 포커스가 빠질 때, 패널이 닫힐 때.
@@ -278,7 +283,7 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
   // 하루 미루기는 2026-11-09 없앴다(사용자: "필요없다") — 날짜는 일정 칸의 시작 날짜로 옮긴다
   const openPlain = memo.status !== 'done' && !memo.keep
   const done = memo.status === 'done'
-  // 이 패널에서(또는 달력 목록 끝 ✓로 — focusResult) 방금 완료했나 — 그때만 결과 칸에 커서를 둔다(PC).
+  // 이 패널에서 방금 완료했나 — 그때만 결과 칸에 커서를 둔다(PC). 달력 목록 끝 ✓는 그 줄 아래 칸(ResultBlock bare)
   // 폰은 자판이 튀어나와 성가셔서 안 함
   const [justDone, setJustDone] = useState(false)
   function remove() {
@@ -376,7 +381,7 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
             <button className="x" onClick={onClose} aria-label="닫기" title="닫기">×</button>
           )}
         </div>
-        {done && <ResultBlock key={memo.id} memo={memo} autoFocus={(justDone || !!focusResult) && !narrow} />}
+        {done && <ResultBlock key={memo.id} memo={memo} autoFocus={justDone && !narrow} />}
         {/* 등록되는 순간 예정·D-day 줄이 살짝 떠오르며 자리를 잡는다 — "이 일이 8/12에 걸렸다" */}
         <div className={'panel-meta' + (flash === 'reg' ? ' meta-settle' : '')}>
           {/* 일정 칸 — 하루 종일 / 시작 / 종료 / 반복 / 미리 알림 (2026-09-15 아이폰 달력식 개편).
