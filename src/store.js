@@ -4,11 +4,27 @@ import { alarmStart, alarmDays, alarmSpanMonths, splitTime, isWeeklyLive, weekly
 import { guessArea, areaSample, isArea } from './areas'
 import { merge3, sealLocked } from './merge'
 import { listStoredFiles, removeStoredFiles } from './files'
+import { vaultPub, sealMemo, openMemo, createVault, openVault, keyFor, openText } from './lock'
 
 const KEY = 'hds-memo-data-v1'
 
+// 보관함 잠금 (2026-12-12, src/lock.js·개발노트 `보관함 잠금`) — 보관 메모는 제목까지 잠근 모양(sealed)으로만
+// 이 기기·서버에 저장한다. 여는 열쇠(archivePriv)는 이 탭 메모리에만 — 보관 화면을 떠나면 버린다.
+// 열려 있는 동안 state 안의 보관 메모는 맨글자, 저장·올리기 직전에 잠근 모양으로 바꾼다(wireOf).
+let archivePriv = null
+let pubKey = null
+let pubFor = null // pubKey가 어느 보관함 줄의 것인지
+const wireCache = new WeakMap() // 맨글자 보관 메모(객체) → 잠근 모양. 같은 것을 두 번 잠그지 않게
+const isPlainKeep = (m) => !!(m && m.keep && !m.sealed && !m.purged && !m.type)
+// 보관함 줄 — 두 기기가 거의 동시에 만들었으면 먼저 만든 것
+const vaultOf = (s) =>
+  (s.vaults || []).reduce((a, v) => (v.deleted || (a && (a.createdAt || '') <= (v.createdAt || '')) ? a : v), null)
+// 잠긴 메모의 겉 칸 (lock.js sealMemo) — 이 밖의 칸이 붙으면 맨글자가 샌 것이라 걷어낸다
+const ENVELOPE = new Set(['id', 'keep', 'createdAt', 'updatedAt', 'deleted', 'filePaths', 'sealed'])
+
 function migrate(memos) {
   return memos.map((raw) => {
+    if (raw.sealed) return raw // 잠긴 보관 메모 — 열 때 migrate한다
     // 진행 기록에서 빼는 건 첫 버전 전 시안이 저절로 남기던 "완료 처리"·"다시 열음" 줄뿐이다.
     // ⚠️ type:'log' 줄을 통째로 빼지 말 것 — 문서 접수대장 가져오기(importRoutineCycles)가 차수마다
     // 남기는 기록이 type:'log'다. 예전엔 여기서 다 빼서 가져온 차수 기록이 앱을 다시 열면 사라졌다 (2026-11-12).
@@ -82,22 +98,30 @@ function load() {
           works: Array.isArray(data.works) ? data.works : [],
           routines: Array.isArray(data.routines) ? data.routines : [],
           dayOrder: data.dayOrder || {},
+          vaults: Array.isArray(data.vaults) ? data.vaults : [],
         }
       }
     }
   } catch (e) {
     console.error('저장 데이터를 읽지 못했습니다', e)
   }
-  return { memos: [], works: [], routines: [], dayOrder: {} }
+  return { memos: [], works: [], routines: [], dayOrder: {}, vaults: [] }
 }
 
 // 삭제는 지우지 않고 표식(deleted:true)만 남긴다 — UI에는 안 보이고,
 // 다른 기기의 옛 복사본이 "서버에 없네?" 하며 다시 올려 되살리는 걸 막는다.
 // 표식은 30일 뒤 동기화 때 실제로 삭제된다.
+let archiveSnap = { hasVault: false, open: false }
 function withVisible(s) {
+  // 보관함이 잠겨 있으면 보관 메모는 어디에도(검색·표·휴지통) 안 보인다
+  const hasVault = !!vaultOf(s)
+  const hide = (m) => m.sealed || (hasVault && !archivePriv && m.keep)
+  if (archiveSnap.hasVault !== hasVault || archiveSnap.open !== !!archivePriv)
+    archiveSnap = { hasVault, open: !!archivePriv }
   return {
     ...s,
-    visible: s.memos.filter((m) => !m.deleted),
+    archive: archiveSnap,
+    visible: s.memos.filter((m) => !m.deleted && !hide(m)),
     // ⚠️ 화면이 읽는 목록은 반드시 여기서 한 번만 만들어 담아둔다.
     // useSyncExternalStore는 "상태가 그대로면 같은 것"이 나와야 하는데, getter에서 매번
     // filter·sort로 새 배열을 만들면 렌더할 때마다 값이 달라져 무한 렌더로 화면이 하얘진다.
@@ -108,7 +132,7 @@ function withVisible(s) {
     // 휴지통: 삭제 표식이 붙은 메모 (최근 삭제한 것부터). 30일 뒤 동기화 때 완전 삭제된다.
     // purged(완전 삭제한 빈 표식)는 내용이 이미 지워졌으므로 휴지통에도 안 보인다.
     trash: s.memos
-      .filter((m) => m.deleted && !m.purged)
+      .filter((m) => m.deleted && !m.purged && !hide(m))
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
   }
 }
@@ -134,29 +158,97 @@ function setAuth(patch) {
 let storageFailed = false
 
 // 잠긴 메모에 맨글자가 끼어들면(어느 길로든) 저장 전에 걷어낸다 — merge.js sealLocked
+// 잠긴 보관 메모에 겉 칸 밖의 칸이 붙어도(잠긴 사이 늦게 온 고치기 등) 걷어낸다
+const stray = (m) => m.sealed && Object.keys(m).some((k) => !ENVELOPE.has(k))
+const bare = (m) => Object.fromEntries(Object.entries(m).filter(([k]) => ENVELOPE.has(k)))
 function sealAll(memos) {
-  return memos.some((m) => m.lock && (m.desc || (m.history && m.history.length))) ? memos.map(sealLocked) : memos
+  const bad = (m) => stray(m) || (m.lock && (m.desc || (m.history && m.history.length)))
+  return memos.some(bad) ? memos.map((m) => (stray(m) ? bare(m) : sealLocked(m))) : memos
 }
 
-function commit(next) {
-  state = withVisible({ ...next, memos: sealAll(next.memos) })
-  // 저장 공간이 꽉 차 이 기기에 못 적어도 화면 반영과 서버 올리기는 그대로 간다 (2026-11-12).
-  // 예전엔 여기서 오류가 나 화면도 안 바뀌고 서버에도 안 올라가서, 눌러도 반응이 없는 것처럼 보였다.
+// 맨글자 보관 메모를 잠근 모양으로 (wireCache에 담아 둔다)
+async function ensurePub() {
+  const v = vaultOf(state)
+  if (!v) return null
+  if (pubFor !== v.id) {
+    pubKey = await vaultPub(v)
+    pubFor = v.id
+  }
+  return pubKey
+}
+async function sealMany(list) {
+  const pub = await ensurePub()
+  if (!pub) return
+  for (const m of list) if (!wireCache.has(m)) wireCache.set(m, await sealMemo(pub, m))
+}
+// 이 기기 밖으로(저장·서버·백업) 나가는 모양 — 보관함이 있으면 보관 메모는 잠근 것만
+async function wireOf(m) {
+  if (!isPlainKeep(m) || !vaultOf(state)) return m
+  await sealMany([m])
+  return wireCache.get(m)
+}
+
+function writeLocal(s) {
+  const locked = !!vaultOf(s)
   try {
     localStorage.setItem(
       KEY,
       JSON.stringify({
-        memos: state.memos,
-        works: state.works,
-        routines: state.routines,
-        dayOrder: state.dayOrder,
+        memos: locked ? s.memos.map((m) => (isPlainKeep(m) ? wireCache.get(m) : m)) : s.memos,
+        works: s.works,
+        routines: s.routines,
+        dayOrder: s.dayOrder,
+        vaults: s.vaults || [],
       })
     )
   } catch (e) {
     console.error('이 기기에 저장 실패 (저장 공간 부족?)', e)
     storageFailed = true
   }
+}
+
+// 보관함이 있으면 맨글자 보관 메모를 먼저 잠근 뒤 적는다(잠그기는 기다려야 해서 아주 잠깐 늦게 적힌다).
+// 그 사이 또 고쳤으면 이번 것은 건너뛴다 — 나중 것이 적는다.
+let persistRun = 0
+function persist() {
+  const s = state
+  const run = ++persistRun
+  const todo = vaultOf(s) ? s.memos.filter((m) => isPlainKeep(m) && !wireCache.has(m)) : []
+  if (!todo.length) return writeLocal(s)
+  sealMany(todo)
+    .then(() => {
+      if (run === persistRun) writeLocal(s)
+    })
+    .catch((e) => console.error('보관 메모 잠그기 실패', e))
+}
+
+// 보관함이 잠겨 있는데 메모리에 맨글자 보관 메모가 있으면(방금 잠갔다, 잠긴 채 [보관]으로 보냈다,
+// 옛 사본을 읽었다) 잠근 모양으로 바꿔 둔다
+let sealingMem = false
+function sealInMemorySoon() {
+  if (sealingMem) return
+  sealingMem = true
+  Promise.resolve()
+    .then(async () => {
+      await sealMany(state.memos.filter(isPlainKeep))
+      if (archivePriv) return // 그 사이 다시 열었다
+      for (const [id, x] of seen) if (isPlainKeep(x)) seen.set(id, await wireOf(x))
+      const swap = (m) => (isPlainKeep(m) && wireCache.has(m) ? wireCache.get(m) : m)
+      if (state.memos.some((m) => swap(m) !== m)) commit({ ...state, memos: state.memos.map(swap) })
+    })
+    .catch((e) => console.error('보관 메모 잠그기 실패', e))
+    .finally(() => {
+      sealingMem = false
+    })
+}
+
+function commit(next) {
+  state = withVisible({ ...next, memos: sealAll(next.memos) })
+  // 저장 공간이 꽉 차 이 기기에 못 적어도 화면 반영과 서버 올리기는 그대로 간다 (2026-11-12).
+  // 예전엔 여기서 오류가 나 화면도 안 바뀌고 서버에도 안 올라가서, 눌러도 반응이 없는 것처럼 보였다.
+  persist()
   notify()
+  if (vaultOf(state) && !archivePriv && state.memos.some(isPlainKeep)) sealInMemorySoon()
 }
 
 export function subscribe(fn) {
@@ -172,21 +264,41 @@ export const getDayOrder = () => state.dayOrder
 // 목록 자체는 withVisible()에서 만들어 담아둔다 (여기서 만들면 무한 렌더)
 export const getRoutines = () => state.routineList
 export const getAuth = () => authSnap
+export const getArchive = () => state.archive
 
 // ---------- 서버 동기화 ----------
 
 // 서버에서 마지막으로 본 모양 (id → 그 줄). 두 기기가 같은 메모를 따로 고쳤을 때 "누가 무엇을
 // 바꿨나"를 가르는 기준이다 (src/merge.js). 앱을 열 때는 이 기기의 사본으로 시작한다.
 const seen = new Map()
-for (const x of [...state.memos, ...state.works, ...state.routines]) seen.set(x.id, x)
+for (const x of [...state.memos, ...state.works, ...state.routines, ...(state.vaults || [])]) seen.set(x.id, x)
+// 옛 사본에 맨글자 보관 메모가 있으면 바로 잠가 다시 적는다
+if (vaultOf(state) && state.memos.some(isPlainKeep)) {
+  persist()
+  sealInMemorySoon()
+}
 
 const findRow = (id) =>
   state.memos.find((m) => m.id === id) ||
   state.works.find((w) => w.id === id) ||
-  state.routines.find((r) => r.id === id)
+  state.routines.find((r) => r.id === id) ||
+  (state.vaults || []).find((v) => v.id === id)
 
 // 서버 줄을 이 기기 모양으로 — 메모만 옛 모양 고치기(migrate)를 거친다
-const fromServer = (d) => (d.type === 'work' || d.type === 'routine' ? d : migrate([d])[0])
+const fromServer = (d) => (d.type || d.sealed ? d : migrate([d])[0])
+
+// 받은 줄 중 잠긴 보관 메모를 연다 — 보관함이 열려 있을 때만 (못 열면 잠긴 채로 둔다)
+async function openSealed(byId) {
+  if (!archivePriv) return
+  for (const [id, d] of byId) {
+    if (!d.sealed) continue
+    const o = await openMemo(archivePriv, d)
+    if (!o) continue
+    const m = migrate([o])[0]
+    wireCache.set(m, d)
+    byId.set(id, m)
+  }
+}
 
 // 접수대장 기록 줄 되찾기 (2026-11-12) — 예전 migrate가 이 기기 사본에서 type:'log' 줄을 지웠지만
 // 고친 시각(updatedAt)은 그대로라, 그 뒤로 안 고친 회차는 서버에 그 줄이 남아 있다. 고친 시각이 같은데
@@ -206,6 +318,8 @@ function reconcile(local, srv) {
   // 완전 삭제는 되돌릴 수 없다 — 한쪽이라도 완전 삭제했으면 합치지 않고 그 표식을 쓴다
   // (합치면 지운 메모에 다른 기기의 옛 칸이 섞여 빈 제목 메모로 되살아날 수 있다)
   if (srv.purged || local.purged) return srv.purged ? [srv, false] : [local, true]
+  // 한쪽만 잠긴 모양이면(이 기기의 보관함이 잠겨 있다) 칸마다 합칠 수 없다 — 나중 것
+  if (!!srv.sealed !== !!local.sealed) return su >= lu ? [srv, false] : [local, true]
   const base = seen.get(local.id)
   if (base && lu !== (base.updatedAt || '') && su !== (base.updatedAt || '')) {
     return [merge3(base, local, srv), true]
@@ -218,13 +332,21 @@ function replaceRows(rows) {
   if (!rows.length) return
   const by = new Map(rows.map((x) => [x.id, x]))
   const swap = (arr) => arr.map((x) => by.get(x.id) || x)
-  commit({ ...state, memos: swap(state.memos), works: swap(state.works), routines: swap(state.routines) })
+  commit({
+    ...state,
+    memos: swap(state.memos),
+    works: swap(state.works),
+    routines: swap(state.routines),
+    vaults: swap(state.vaults || []),
+  })
 }
 
 // 그대로 덮어쓰기 — 방금 서버와 맞춰본 것(syncFromServer)과 완전 삭제 표식에만 쓴다
 async function upsertRows(list) {
   for (let i = 0; i < list.length; i += 500) {
-    const rows = list.slice(i, i + 500).map((m) => ({ id: m.id, data: m, updated_at: m.updatedAt }))
+    const rows = await Promise.all(
+      list.slice(i, i + 500).map(async (m) => ({ id: m.id, data: await wireOf(m), updated_at: m.updatedAt }))
+    )
     const { error } = await supabase.from('memos').upsert(rows)
     if (error) throw error
   }
@@ -250,6 +372,7 @@ async function pushNow(ids) {
     const { data: rows, error } = await supabase.from('memos').select('id,data').in('id', part)
     if (error) throw error
     const srv = new Map(rows.filter((r) => r.data).map((r) => [r.id, fromServer(r.data)]))
+    await openSealed(srv)
     const changed = []
     const up = []
     for (const id of part) {
@@ -309,7 +432,9 @@ async function fetchRows(since) {
 // ---------- 첨부 파일 치우기 (2026-11-12) ----------
 // 예전엔 휴지통에서 완전 삭제해도(그리고 30일 지나 아주 지워져도) 메모만 지워지고 파일은 서버에 남아
 // 저장 공간(무료 1GB)을 계속 차지했다.
-const filePaths = (rows) => rows.flatMap((r) => (r.files || []).map((f) => f && f.path)).filter(Boolean)
+// 잠긴 보관 메모는 겉의 filePaths로 (안의 files는 못 본다 — 없으면 쓰는 파일을 지운다)
+const filePaths = (rows) =>
+  rows.flatMap((r) => [...(r.files || []).map((f) => f && f.path), ...(r.sealed ? r.filePaths || [] : [])]).filter(Boolean)
 
 // 지운 메모들의 파일을 서버에서 지운다 — 다른 메모가 아직 쓰는 파일은 남긴다
 function dropFiles(goneRows) {
@@ -357,6 +482,11 @@ async function syncFromServer({ recent = false } = {}) {
     // ⚠️ 받아오는 동안에도 이 기기에서 고칠 수 있다 — 다 받은 뒤, 지금 상태와 한 번에(기다림 없이) 맞춘다.
     // (예전엔 맞춘 다음 app_state를 또 기다렸다가 저장해서, 그 사이 만든 메모가 화면에서 사라졌다)
     const serverById = new Map(rows.filter((r) => r.data).map((r) => [r.id, fromServer(r.data)]))
+    await openSealed(serverById)
+    // 서버에 맨글자로 있는 보관 메모 — 보관함이 있으면 잠근 모양으로 다시 올린다(옛 기기·보관함 만들기 전 것)
+    const plainOnServer = new Set(
+      rows.filter((r) => r.data && r.data.keep && !r.data.sealed && !r.data.type && !r.data.purged).map((r) => r.id)
+    )
     const toPush = []
     let changed = false
     const pick = (locals) =>
@@ -375,19 +505,23 @@ async function syncFromServer({ recent = false } = {}) {
     const works = pick(state.works)
     // 루틴 정의도 같은 memos 테이블에 type:'routine' 행으로 산다 (works와 같은 방식 — 서버 스키마 그대로)
     const routines = pick(state.routines)
+    const vaults = pick(state.vaults || [])
     // 서버에만 있는 행
     for (const [, d] of serverById) {
       changed = true
       seen.set(d.id, d)
       if (d.type === 'work') works.push(d)
       else if (d.type === 'routine') routines.push(d)
+      else if (d.type === 'vault') vaults.push(d)
       else memos.push(d)
     }
     works.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     routines.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    if (vaultOf({ vaults }))
+      for (const m of memos) if (plainOnServer.has(m.id) && isPlainKeep(m) && !toPush.includes(m)) toPush.push(m)
 
     if (recent) {
-      if (changed) commit({ ...state, memos, works, routines })
+      if (changed) commit({ ...state, memos, works, routines, vaults })
       if (toPush.length) await upsertRows(toPush)
       if (authSnap.syncError) setAuth({ syncError: false }) // 바뀐 게 없으면 화면을 다시 그리지 않는다
       return
@@ -406,6 +540,7 @@ async function syncFromServer({ recent = false } = {}) {
       works: works.filter((x) => !isOldTomb(x)),
       routines: routines.filter((x) => !isOldTomb(x)),
       dayOrder,
+      vaults,
     })
     if (toPush.length) await upsertRows(toPush.filter((x) => !isOldTomb(x)))
     for (let i = 0; i < tombIds.length; i += 100) {
@@ -563,6 +698,82 @@ export function addMemo({ title, due, period, fromWork, keep }) {
   commit({ ...state, memos: [memo, ...state.memos] })
   remoteUpsert(memo.id)
   return memo
+}
+
+// ---------- 보관함 잠금 (2026-12-12) ----------
+
+// 처음 한 번 — 비밀번호를 정하고 보관함을 연다. 다른 기기가 먼저 정했으면 그걸 가져오고 'exists'
+export async function createArchive(password) {
+  if (vaultOf(state)) return 'exists'
+  if (hasSupabase && session) {
+    const { data, error } = await supabase.from('memos').select('id,data').eq('data->>type', 'vault')
+    if (error) throw error
+    const found = (data || []).map((r) => r.data).filter((v) => v && v.type === 'vault')
+    if (found.length) {
+      for (const v of found) seen.set(v.id, v)
+      commit({ ...state, vaults: found })
+      return 'exists'
+    }
+  }
+  const { vault, priv } = await createVault(password)
+  archivePriv = priv
+  commit({ ...state, vaults: [vault] })
+  await moveOldLocks(password)
+  if (hasSupabase && session) {
+    try {
+      await upsertRows([vault])
+      // 서버에 맨글자로 있던 보관 메모를 잠근 모양으로 덮는다(빠진 것은 다음 동기화가 다시 올린다)
+      await upsertRows(state.memos.filter(isPlainKeep))
+      setAuth({ syncError: false })
+    } catch (e) {
+      console.error('보관함 올리기 실패', e)
+      setAuth({ syncError: true })
+    }
+  }
+  return 'ok'
+}
+
+// 비밀번호가 맞으면 true — 잠긴 보관 메모를 이 탭 메모리에서 연다
+export async function unlockArchive(password) {
+  const v = vaultOf(state)
+  if (!v) return false
+  const priv = await openVault(v, password)
+  if (!priv) return false
+  archivePriv = priv
+  const opened = new Map() // 잠긴 객체 → 연 것
+  for (const m of state.memos) {
+    if (!m.sealed) continue
+    const o = await openMemo(priv, m)
+    if (!o) continue
+    const mm = migrate([o])[0]
+    wireCache.set(mm, m)
+    opened.set(m, mm)
+  }
+  for (const [id, x] of seen) {
+    if (!x || !x.sealed) continue
+    const o = await openMemo(priv, x)
+    if (o) seen.set(id, migrate([o])[0])
+  }
+  if (archivePriv !== priv) return false // 여는 사이 화면을 떠났다
+  commit({ ...state, memos: state.memos.map((m) => opened.get(m) || m) })
+  await moveOldLocks(password)
+  return true
+}
+
+// 보관 화면을 떠나면 — 여는 열쇠를 버리고 메모리의 보관 메모도 잠근 모양으로 (commit → sealInMemorySoon)
+export function lockArchive() {
+  if (!archivePriv) return
+  archivePriv = null
+  commit({ ...state })
+}
+
+// 예전(메모별) 잠금으로 잠근 보관 메모 — 같은 비밀번호면 풀어서 보관함 잠금으로 옮긴다.
+// 다른 비밀번호였던 것은 상세에서 그 비밀번호로 한 번 열면 옮겨진다(LockBox.jsx LockedBox).
+async function moveOldLocks(password) {
+  for (const m of state.memos.filter((x) => x.lock && x.keep && !x.deleted && !x.sealed)) {
+    const t = await openText(await keyFor(password, m.lock), m.lock)
+    if (t != null) setMemoLock(m.id, null, t)
+  }
 }
 
 // 메모 잠금 (2026-12-12, src/lock.js) — lock은 브라우저에서 암호화한 글 덩어리.
@@ -1797,11 +2008,14 @@ export function setDayOrder(date, ids) {
 }
 
 // 전체 백업 — 메모(보관·완료 포함)·점검·순서를 JSON 파일로 내려받는다 (이 파일로 복원 가능)
-export function downloadBackup() {
+export async function downloadBackup() {
+  // 보관 메모는 잠근 모양 그대로 (보관함 줄도 같이 — 다른 계정·새 기기에서 되돌려도 같은 비밀번호로 열린다)
+  const memos = await Promise.all(state.memos.filter((m) => !m.deleted).map(wireOf))
   const data = {
     app: '내 기록',
     exportedAt: new Date().toISOString(),
-    memos: state.visible,
+    memos,
+    vaults: state.vaults || [],
     works: state.works,
     routines: state.routines.filter((r) => !r.deleted),
     dayOrder: state.dayOrder,
@@ -1835,6 +2049,8 @@ export function importData(data) {
   }
   const newMemos = (data.memos || []).filter((m) => m && m.id && !has(state.memos, m.id))
   const newRoutines = (data.routines || []).filter((r) => r && r.id && !has(state.routines, r.id))
+  // 보관함 줄 — 이 기기에 보관함이 없을 때만 (있으면 백업의 잠긴 메모는 그 비밀번호로만 열린다)
+  const newVaults = vaultOf(state) ? [] : (data.vaults || []).filter((v) => v && v.id && v.type === 'vault')
   if (!newMemos.length && !newRoutines.length) return { memos: 0, routines: 0, removed }
   const base = state.routines.length
   const routines = newRoutines.map((r, i) => ({ ...r, type: 'routine', order: r.order ?? base + i }))
@@ -1843,8 +2059,9 @@ export function importData(data) {
     memos: [...migrate(newMemos), ...state.memos],
     routines: [...state.routines, ...routines],
     dayOrder: { ...state.dayOrder, ...(data.dayOrder || {}) },
+    vaults: [...(state.vaults || []), ...newVaults],
   })
-  for (const x of [...newMemos, ...routines]) remoteUpsert(x.id)
+  for (const x of [...newVaults, ...newMemos, ...routines]) remoteUpsert(x.id)
   if (data.dayOrder) remotePushState()
   return { memos: newMemos.length, routines: routines.length, removed }
 }

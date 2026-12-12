@@ -106,7 +106,7 @@ export default function App() {
   const [showRoutine, setShowRoutine] = useState(false)
   const [closing, setClosing] = useState(false)
   const closeTimer = useRef(null)
-  // 보관 — 날짜 없이 넣어둔 메모 (완료한 건 메모 표의 완료 묶음으로 간다)
+  // 보관 — 날짜 없이 넣어둔 메모. 완료한 것은 보관 화면 아래 '완료한 목록'에 (보관함이 잠기면 다른 화면엔 안 보인다)
   const keeps = memos.filter((m) => m.keep && m.status !== 'done')
   // 루틴·보관 메뉴 옆 숫자(안 끝난 루틴 수·남은 체크 수)는 2026-11-09 사용자 요청으로 없앴다 — 재도입 금지
   const narrow = useIsNarrow()
@@ -565,7 +565,13 @@ export default function App() {
         ) : showKeep ? (
           <div className="layout">
             <main>
-              <KeepView memos={keeps} openId={openId} onOpen={openMemo} renderDetail={renderDetail} />
+              <KeepView
+                memos={keeps}
+                done={memos.filter((m) => m.keep && m.status === 'done')}
+                openId={openId}
+                onOpen={openMemo}
+                renderDetail={renderDetail}
+              />
             </main>
             {sidePanel && open && (
               <MemoDetail key={open.id} memo={open} closing={closing} onOpen={openMemo} onClose={closePanel} />

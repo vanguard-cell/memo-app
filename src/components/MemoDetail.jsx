@@ -8,8 +8,7 @@ import { ScheduleBlock } from './ScheduleFields'
 import { splitTime } from '../schedule'
 import SendToDateBtn from './SendToDateBtn'
 import FileSection from './FileSection'
-import { LockSetup, LockedBox } from './LockBox'
-import { plainOf } from '../lock'
+import { LockedBox } from './LockBox'
 import { attachFile, detachFile } from '../store'
 import { ICONS } from '../icons'
 import useIsNarrow from '../useIsNarrow'
@@ -119,8 +118,6 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
   // 작업 설명 — 진행기록(시간순 줄)과 달리 "이 일이 뭔지"를 적어두는 고정 칸.
   // 저장 버튼 없이 자동 저장한다: 타이핑이 멎으면 0.7초 뒤, 포커스가 빠질 때, 패널이 닫힐 때.
   const [desc, setDesc] = useState(memo.desc || '')
-  // 잠그기 칸을 펼쳤나 (보관 메모의 맨 아래 [잠그기])
-  const [locking, setLocking] = useState(false)
   const latestRef = useRef(memo.desc || '')
   const savedRef = useRef(memo.desc || '')
   const timerRef = useRef(null)
@@ -478,7 +475,7 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
             </button>
           </div>
         )}
-        {/* 잠긴 메모 — 설명·진행 기록 대신 암호 글 칸 하나 (2026-12-12, LockBox.jsx) */}
+        {/* 예전(메모별) 잠금이 남은 메모 — 보관함 잠금으로 옮기는 칸 (2026-12-12, LockBox.jsx) */}
         {memo.lock ? (
           <LockedBox key={memo.id} memo={memo} />
         ) : (
@@ -518,20 +515,6 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
         />
         </>
         )}
-        {locking && !memo.lock && (
-          <LockSetup
-            memo={memo}
-            getPlain={() => plainOf({ ...memo, desc: latestRef.current })}
-            onCancel={() => setLocking(false)}
-            onDone={() => {
-              // 설명 칸에 남은 맨글자가 닫힐 때 다시 저장되지 않게
-              clearTimeout(timerRef.current)
-              latestRef.current = savedRef.current = descBase.current = ''
-              setDesc('')
-              setLocking(false)
-            }}
-          />
-        )}
         {/* 파일 — 계약서·견적서·캡처 등. 2026-07-15 제거했다가 2026-07-31 부활
             (캡처 붙여넣기·썸네일 미리보기·다운로드 추가) */}
         <FileSection
@@ -550,16 +533,6 @@ export default function MemoDetail({ memo, works = [], onOpen, onClose, inline, 
             >
               {ICONS.keep}
               보관
-            </button>
-          )}
-          {memo.keep && !done && !memo.lock && !locking && (
-            <button
-              type="button"
-              className="foot-btn"
-              title="비밀번호로 잠가 서버에는 알아볼 수 없는 글자로만 남깁니다"
-              onClick={() => setLocking(true)}
-            >
-              🔒 잠그기
             </button>
           )}
           <button type="button" className="foot-btn foot-danger" title="휴지통으로 (30일 보관)" onClick={remove}>

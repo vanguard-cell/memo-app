@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { addMemo, addHistory, toggleHistory, updateHistory, completeMemo, reopenMemo, unkeepMemos, updateMemo } from '../store'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { addMemo, addHistory, toggleHistory, updateHistory, completeMemo, reopenMemo, unkeepMemos, updateMemo, subscribe, getArchive, lockArchive } from '../store'
+import { ArchiveGate } from '../components/LockBox'
 import { todayStr } from '../parser'
 import SendToDateBtn from '../components/SendToDateBtn'
 
@@ -12,7 +13,24 @@ import SendToDateBtn from '../components/SendToDateBtn'
 //  · 맨 위 한 줄 칸으로 새 목록을 바로 만든다 (예전엔 보드에서 만들고 상세의 [보관]을 눌러야 했다)
 //  · 제목을 누르면 평소 상세(설명·파일·날짜 지정)가 열린다
 // 카드 순서는 만든 순서(새 것이 위) — 고친 순으로 두면 체크할 때마다 카드가 맨 위로 뛰어 누르던 자리가 도망간다.
-export default function KeepView({ memos, openId, onOpen, renderDetail }) {
+// 보관함 잠금 (2026-12-12) — 열 때마다 비밀번호. 이 화면을 떠나면 다시 잠근다(여는 열쇠를 버린다).
+export default function KeepView(props) {
+  const archive = useSyncExternalStore(subscribe, getArchive)
+  useEffect(() => () => lockArchive(), [])
+  if (!archive.open)
+    return (
+      <div className="view kp-view">
+        <div className="kp-top">
+          <b>보관</b>
+        </div>
+        <ArchiveGate />
+      </div>
+    )
+  return <KeepBody {...props} />
+}
+
+function KeepBody({ memos, done = [], openId, onOpen, renderDetail }) {
+  const [showDone, setShowDone] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [unfold, setUnfold] = useState(() => new Set()) // 체크한 것을 펼쳐 둔 카드
   const [drafts, setDrafts] = useState({}) // 카드별 "항목 추가" 칸의 글자
@@ -140,6 +158,9 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
         <span className="kb-count">
           {list.length}개{totalLeft > 0 ? ` · 남은 체크 ${totalLeft}` : ''}
         </span>
+        <button className="linkish kp-lock" title="보관함을 잠급니다 (다른 화면으로 가도 잠깁니다)" onClick={lockArchive}>
+          🔒 잠그기
+        </button>
         {/* 새 목록 칸 — PC는 머리줄 오른쪽, 폰은 그 아랫줄 (2026-12-05 A안) */}
         <div className="kp-new">
           <input
@@ -162,7 +183,7 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
           // 폰: 제목을 누르면 카드 자리에서 상세가 펼쳐진다 (보드·달력과 같은 규칙)
           const d = renderDetail ? renderDetail(m.id) : null
           if (d) return <div key={m.id} className="kp-detail">{d}</div>
-          // 잠긴 메모(2026-12-12) — 카드엔 제목과 자물쇠만. 열기는 상세에서 비밀번호로
+          // 예전(메모별) 잠금이 남은 메모 — 카드엔 제목과 자물쇠만. 상세에서 그때 비밀번호로 열면 옮겨진다
           if (m.lock)
             return (
               <div key={m.id} className={'kp-card kp-locked' + (openId === m.id ? ' on' : '')}>
@@ -250,6 +271,26 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
           )
         })}
       </div>
+      {/* 완료한 목록 — 보관함이 잠기면 표·검색에서도 안 보이므로 여기서 찾는다 (2026-12-12) */}
+      {done.length > 0 && (
+        <div className="kp-donelist">
+          <button className="kp-fold" onClick={() => setShowDone((v) => !v)}>
+            {showDone ? '▾' : '▸'} 완료한 목록 {done.length}
+          </button>
+          {showDone &&
+            [...done]
+              .sort((a, b) => ((a.completedAt || '') < (b.completedAt || '') ? 1 : -1))
+              .map((m) =>
+                renderDetail && renderDetail(m.id) ? (
+                  <div key={m.id} className="kp-detail">{renderDetail(m.id)}</div>
+                ) : (
+                  <div key={m.id} className={'kp-doneline' + (openId === m.id ? ' on' : '')} onClick={() => onOpen(m.id)}>
+                    {m.title || '(제목 없음)'}
+                  </div>
+                )
+              )}
+        </div>
+      )}
       {undo && (
         <div className="undo-bar">
           <span>{undo.label}</span>

@@ -3551,9 +3551,40 @@ main {
   color: var(--red);
 }
 
-.lock-text {
-  overflow: auto;
-  font-family: inherit;
+.lock-gate {
+  max-width: 560px;
+}
+
+.lock-note {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.kp-lock {
+  margin-left: 8px;
+  font-size: var(--fs-sm);
+}
+
+.kp-donelist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 18px;
+}
+
+.kp-doneline {
+  padding: 6px 4px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.kp-doneline:hover,
+.kp-doneline.on {
+  background: var(--fill);
+  color: var(--text);
 }
 
 .panel-years {
@@ -5558,8 +5589,7 @@ main {
   }
 
   /* 메모 잠금 — 입력 16px·버튼 40px */
-  .lock-input,
-  .lock-text {
+  .lock-input {
     font-size: 16px;
   }
 
@@ -5569,8 +5599,16 @@ main {
   }
 
   .lock-row .linkish,
-  .lock-row .btn-done {
+  .lock-row .btn-done,
+  .kp-lock,
+  .kp-donelist .kp-fold,
+  .kp-doneline {
     min-height: 40px;
+  }
+
+  .kp-doneline {
+    display: flex;
+    align-items: center;
   }
 
   .foot-btn {
