@@ -162,6 +162,20 @@ export default function KeepView({ memos, openId, onOpen, renderDetail }) {
           // 폰: 제목을 누르면 카드 자리에서 상세가 펼쳐진다 (보드·달력과 같은 규칙)
           const d = renderDetail ? renderDetail(m.id) : null
           if (d) return <div key={m.id} className="kp-detail">{d}</div>
+          // 잠긴 메모(2026-12-12) — 카드엔 제목과 자물쇠만. 열기는 상세에서 비밀번호로
+          if (m.lock)
+            return (
+              <div key={m.id} className={'kp-card kp-locked' + (openId === m.id ? ' on' : '')}>
+                <div className="kp-head">
+                  <span className="kp-title" title="누르면 상세 — 비밀번호로 열기" onClick={() => onOpen(m.id)}>
+                    {m.title || '(제목 없음)'}
+                  </span>
+                </div>
+                <button className="kp-fold" onClick={() => onOpen(m.id)}>
+                  🔒 잠긴 메모
+                </button>
+              </div>
+            )
           const lines = linesOf(m)
           const open = lines.filter(({ h }) => !h.done)
           const checked = lines.filter(({ h }) => h.done)

@@ -2,7 +2,7 @@ import { todayStr, parse, addDays } from './parser'
 import { supabase, hasSupabase } from './supabase'
 import { alarmStart, alarmDays, alarmSpanMonths, splitTime, isWeeklyLive, weeklyAhead } from './schedule'
 import { guessArea, areaSample, isArea } from './areas'
-import { merge3 } from './merge'
+import { merge3, sealLocked } from './merge'
 import { listStoredFiles, removeStoredFiles } from './files'
 
 const KEY = 'hds-memo-data-v1'
@@ -133,8 +133,13 @@ function setAuth(patch) {
 // 이 기기에 저장이 안 된 적이 있나 — 브라우저 저장 공간(약 5MB)이 꽉 찬 것. 진단 화면에 보인다.
 let storageFailed = false
 
+// 잠긴 메모에 맨글자가 끼어들면(어느 길로든) 저장 전에 걷어낸다 — merge.js sealLocked
+function sealAll(memos) {
+  return memos.some((m) => m.lock && (m.desc || (m.history && m.history.length))) ? memos.map(sealLocked) : memos
+}
+
 function commit(next) {
-  state = withVisible(next)
+  state = withVisible({ ...next, memos: sealAll(next.memos) })
   // 저장 공간이 꽉 차 이 기기에 못 적어도 화면 반영과 서버 올리기는 그대로 간다 (2026-11-12).
   // 예전엔 여기서 오류가 나 화면도 안 바뀌고 서버에도 안 올라가서, 눌러도 반응이 없는 것처럼 보였다.
   try {
@@ -558,6 +563,24 @@ export function addMemo({ title, due, period, fromWork, keep }) {
   commit({ ...state, memos: [memo, ...state.memos] })
   remoteUpsert(memo.id)
   return memo
+}
+
+// 메모 잠금 (2026-12-12, src/lock.js) — lock은 브라우저에서 암호화한 글 덩어리.
+// 잠그면 설명·진행 기록의 맨글자를 지운다(commit의 sealAll이 한 번 더 지킨다).
+// lock이 null이면 풀린 것 — 그때만 글을 설명 칸으로 되돌린다.
+export function setMemoLock(id, lock, plainDesc) {
+  const now = new Date().toISOString()
+  commit({
+    ...state,
+    memos: state.memos.map((m) =>
+      m.id !== id
+        ? m
+        : lock
+          ? { ...m, lock, desc: '', history: [], updatedAt: now }
+          : { ...m, lock: null, desc: plainDesc || '', updatedAt: now }
+    ),
+  })
+  remoteUpsert(id)
 }
 
 export function updateMemo(id, patch) {

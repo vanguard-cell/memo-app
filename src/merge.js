@@ -85,5 +85,14 @@ function stampAfter(a, b) {
 }
 
 export function merge3(base, mine, theirs) {
-  return { ...mergeFields(base, mine, theirs), updatedAt: stampAfter(mine.updatedAt, theirs.updatedAt) }
+  return sealLocked({ ...mergeFields(base, mine, theirs), updatedAt: stampAfter(mine.updatedAt, theirs.updatedAt) })
+}
+
+// 잠긴 메모(lock 칸, src/lock.js)에는 맨글자 설명·진행 기록이 없어야 한다 (2026-12-12).
+// 한 기기가 잠그는 사이 다른 기기가 옛 사본에 줄을 보태면 합치기가 그 줄을 살려 맨글자가
+// 서버로 갈 수 있다 — 그런 줄은 버린다(비밀이 새는 것보다 한 줄 잃는 쪽이 낫다).
+export function sealLocked(m) {
+  if (!m || !m.lock) return m
+  if (!m.desc && !(m.history && m.history.length)) return m
+  return { ...m, desc: '', history: [] }
 }

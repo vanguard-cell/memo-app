@@ -3527,6 +3527,35 @@ main {
 }
 
 /* 완료하면 N년마다 루틴이 되는 메모 — 일정 아래 한 줄 */
+/* 메모 잠금 (2026-12-12, LockBox.jsx) — 잠그기·열기 칸 */
+.lock-box {
+  margin-top: 14px;
+}
+
+.lock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lock-input {
+  flex: 1;
+  min-width: 120px;
+  max-width: 220px;
+}
+
+.lock-msg {
+  font-size: var(--fs-sm);
+  color: var(--red);
+}
+
+.lock-text {
+  overflow: auto;
+  font-family: inherit;
+}
+
 .panel-years {
   display: flex;
   align-items: center;
@@ -5526,6 +5555,22 @@ main {
   .tc-dot {
     width: 26px;
     height: 26px;
+  }
+
+  /* 메모 잠금 — 입력 16px·버튼 40px */
+  .lock-input,
+  .lock-text {
+    font-size: 16px;
+  }
+
+  .lock-input {
+    max-width: none;
+    min-height: 40px;
+  }
+
+  .lock-row .linkish,
+  .lock-row .btn-done {
+    min-height: 40px;
   }
 
   .foot-btn {
