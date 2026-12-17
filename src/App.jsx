@@ -463,10 +463,10 @@ export default function App() {
               >
                 {ICONS.backup}
               </button>
-              {/* 엑셀 내보내기 (2026-12-17) — 업무대장·진행 기록·분야별 요약. 보관 메모는 뺀다. PC만(폰 위쪽 줄은 꽉 찼다) */}
+              {/* 엑셀 내보내기 (2026-12-17) — 업무대장 한 장(진행 기록은 칸 하나에). 보관 메모는 뺀다. PC만(폰 위쪽 줄은 꽉 찼다) */}
               <button
                 className="sfoot-ic"
-                title="엑셀 내보내기 — 업무대장·진행 기록·분야별 요약 (보관 메모 제외)"
+                title="엑셀 내보내기 — 업무대장 (진행 기록 포함 · 보관 메모 제외)"
                 aria-label="엑셀 내보내기"
                 onClick={() =>
                   exportXlsx(getMemos(), areaOf).catch((e) => {
