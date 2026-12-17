@@ -413,7 +413,6 @@ export default function App() {
           )}
           {/* 작은 달력 — 날짜를 누르면 메모 화면의 달력이 그 날로 */}
           <MiniCal
-            memos={memos}
             today={today}
             onPick={(date) => {
               if (screen !== 'memo') backToMemo()

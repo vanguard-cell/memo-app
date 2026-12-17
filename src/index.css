@@ -6121,7 +6121,7 @@ main {
     border-radius: 6px;
     background: none;
     font-size: var(--fs-label);
-    color: var(--muted);
+    color: var(--text);
   }
 
   .minical-day:hover {
@@ -6138,20 +6138,7 @@ main {
     color: var(--blue);
   }
 
-  .minical-day.busy {
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  .minical-day.busy.sun {
-    color: var(--red);
-  }
-
-  .minical-day.busy.sat {
-    color: var(--blue);
-  }
-
-  /* .minical 을 앞에 붙여 세게 — 오늘이 바쁜 토·일요일이면 .busy.sat 파란 글씨가 이겨 파랑 위 파랑으로 안 보였다 */
+  /* .minical 을 앞에 붙여 세게 — 오늘이 토·일요일이면 .sat 파란 글씨가 이겨 파랑 위 파랑으로 안 보였다 */
   .minical .minical-day.now,
   .minical .minical-day.now:hover {
     background: var(--blue-strong);
