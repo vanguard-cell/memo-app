@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { isWakeClick } from '../wakeClick'
 import { fmtDate, fmtPeriod, memoStatus, STATUS_LABEL, diffDays, shortName, shortTitle, resultLine } from '../derive'
 import { todayStr, addDays } from '../parser'
 import {
@@ -211,6 +212,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
   useEffect(() => {
     if (!quickId) return
     const off = (ev) => {
+      if (isWakeClick()) return
       if (!quickRef.current || !quickRef.current.contains(ev.target)) setQuickId(null)
     }
     document.addEventListener('pointerdown', off)
@@ -328,6 +330,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
       } else setSel(null)
     }
     const onDown = (e) => {
+      if (isWakeClick()) return // 다른 창에서 돌아오며 누른 첫 클릭 — src/wakeClick.js
       if (e.target.closest && e.target.closest(KEEP)) return
       stepBack()
     }
@@ -349,7 +352,7 @@ export default function CalendarView({ memos, routines = [], dayOrder, onOpen, r
   useEffect(() => {
     if (!pick) return
     const onDown = (e) => {
-      if (e.target.closest && e.target.closest('.cal-pick, .cal-title')) return
+      if (isWakeClick() || (e.target.closest && e.target.closest('.cal-pick, .cal-title'))) return
       setPick(null)
     }
     const onKey = (e) => e.key === 'Escape' && setPick(null)

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { isWakeClick } from '../wakeClick'
 import { createPortal } from 'react-dom'
 import CalendarView from './CalendarView'
 import ReportView from './ReportView'
@@ -760,7 +761,7 @@ function ViewPicker({ view, onPick }) {
   useEffect(() => {
     if (!open) return
     const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+      if (!isWakeClick() && ref.current && !ref.current.contains(e.target)) setOpen(false)
     }
     // Esc는 목록만 닫는다 — 열린 상세까지 같이 닫히지 않게 먼저 받아서 멈춘다
     const onKey = (e) => {
