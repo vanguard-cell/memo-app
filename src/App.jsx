@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isWakeClick } from './wakeClick'
+import { exportXlsx } from './exportXlsx'
 import {
-  subscribe, getMemos, getTrash, getDayOrder, getAuth, signOut, downloadBackup, runDiagnostics,
+  subscribe, getMemos, getTrash, getDayOrder, getAuth, signOut, downloadBackup, runDiagnostics, areaOf,
   addMemo, updateMemo, completeMemo, purgeMemos,
   getRoutines, ensureThisMonth, ensureAlarmCycles, convertRepeatMemos, dedupeCycles, cleanupBlankRoutines, adoptDoneDays, alignTentative, importData, importRoutineRows,
 } from './store'
@@ -461,6 +462,20 @@ export default function App() {
                 onClick={downloadBackup}
               >
                 {ICONS.backup}
+              </button>
+              {/* 엑셀 내보내기 (2026-12-17) — 업무대장·진행 기록·분야별 요약. 보관 메모는 뺀다. PC만(폰 위쪽 줄은 꽉 찼다) */}
+              <button
+                className="sfoot-ic"
+                title="엑셀 내보내기 — 업무대장·진행 기록·분야별 요약 (보관 메모 제외)"
+                aria-label="엑셀 내보내기"
+                onClick={() =>
+                  exportXlsx(getMemos(), areaOf).catch((e) => {
+                    console.error('엑셀 내보내기 실패', e)
+                    alert('엑셀 파일을 만들지 못했습니다 — 잠시 뒤 다시 눌러 주세요')
+                  })
+                }
+              >
+                {ICONS.sheet}
               </button>
               {/* 가져오기 — 백업 되돌리기 겸 엑셀에서 루틴 읽어오기 (2026-08-11) */}
               <label
