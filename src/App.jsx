@@ -402,7 +402,10 @@ export default function App() {
           }}
         >
           {/* 메뉴 글자는 영어로 (2026-12-05, 사용자: "굳 왼쪽 메뉴 영어로 다 바꾸자") — 화면 안 글자는 한국어 그대로 */}
-          <div className="brand">My Log</div>
+          {/* 로고 (2026-12-18) — 라벨기 테이프 두 장, 남색 MY + 벽돌 LOG. 그림 파일은 public/logo.svg */}
+          <div className="brand">
+            <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="My Log" />
+          </div>
           {/* 검색칸(= 새 메모 칸) 자리 — 메모 화면이 여기에 그려 넣는다(MemosView의 portal).
               루틴·보관·휴지통을 볼 땐 같은 모양의 버튼 — 누르면 메모 화면으로 가서 커서가 칸에 (2026-12-05, A안) */}
           <div id="side-search" className="side-search" />
@@ -512,7 +515,7 @@ export default function App() {
         {narrow && (
           <header className="topbar">
             <div className="brand">
-              My Log
+              <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="My Log" />
               {hasSupabase && auth.loggedIn && (
                 <button
                   className={'sync-dot' + (auth.syncError ? ' bad' : '')}

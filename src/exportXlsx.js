@@ -94,7 +94,7 @@ export async function exportXlsx(allMemos, areaOf) {
     day(m.createdAt),
   ])
   const today = todayStr()
-  const L = sheet('업무대장', COLS, ledger, ['업무대장 — 내 기록', `${today} 내보냄 · 메모 ${memos.length}건 (보관 메모 제외)`])
+  const L = sheet('업무대장', COLS, ledger, ['업무대장 — My Log', `${today} 내보냄 · 메모 ${memos.length}건 (보관 메모 제외)`])
   // 줄 높이 — 엑셀은 파일을 열 때 줄바꿈 칸의 높이를 다시 맞추지 않아서, 몇 줄이 될지 어림해 정해 준다
   const units = (t) => [...t].reduce((n, ch) => n + (ch.charCodeAt(0) > 0x1100 ? 1.9 : 1), 0)
   const linesOf = (t, width) => String(t || '').split('\n').reduce((n, ln) => n + Math.max(1, Math.ceil(units(ln) / (width - 1))), 0)
@@ -124,7 +124,7 @@ export async function exportXlsx(allMemos, areaOf) {
   const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `내기록-업무대장-${today}.xlsx`
+  a.download = `MyLog-업무대장-${today}.xlsx`
   // 화면에 잠깐 붙였다 뗀다 — 붙이지 않으면 브라우저에 따라 파일 이름이 안 붙는다
   document.body.appendChild(a)
   a.click()

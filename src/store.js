@@ -2012,7 +2012,7 @@ export async function downloadBackup() {
   // 보관 메모는 잠근 모양 그대로 (보관함 줄도 같이 — 다른 계정·새 기기에서 되돌려도 같은 비밀번호로 열린다)
   const memos = await Promise.all(state.memos.filter((m) => !m.deleted).map(wireOf))
   const data = {
-    app: '내 기록',
+    app: 'My Log',
     exportedAt: new Date().toISOString(),
     memos,
     vaults: state.vaults || [],
@@ -2023,7 +2023,7 @@ export async function downloadBackup() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `내기록-백업-${todayStr()}.json`
+  a.download = `MyLog-백업-${todayStr()}.json`
   a.click()
   URL.revokeObjectURL(a.href)
 }
@@ -2035,7 +2035,7 @@ export async function downloadBackup() {
 export function importData(data) {
   if (data && data.kind === 'area-patch') return importAreaPatch(data)
   if (!data || (!Array.isArray(data.memos) && !Array.isArray(data.routines))) {
-    throw new Error('내 기록 백업 파일이 아닙니다')
+    throw new Error('My Log 백업 파일이 아닙니다')
   }
   const has = (arr, id) => arr.some((x) => x.id === id)
   // 지울 루틴 (2026-11-06) — 고침 파일이 예전에 넣은 루틴을 거둘 때. 회차를 한 번이라도 만든 루틴은

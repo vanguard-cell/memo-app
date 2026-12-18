@@ -3,6 +3,10 @@
 :root {
   --bg: #fff;
   --card: #fff;
+  /* 상아색 (2026-12-18 로고와 같이 — 사용자: "상아색 바탕까지 해야 딱 어울린다").
+     왼쪽 메뉴(폰은 위쪽 띠)와 로그인 화면에만. 본문은 흰색 그대로 — 글·칸이 잘 보이게 */
+  --ivory: #f4f0e8;
+  --ivory-on: #e8e0d1; /* 상아 위에서 고른 메뉴 */
   --fill: #f2f4f6; /* 호버·선택 등 옅은 회색 채움 */
   --field: #f7f8fa; /* 쓰는 칸(제목·설명·진행사항)의 평소 바탕 — 흰 화면에서 "여기 쓴다"가 보이게 */
   --border: #e5e7ea;
@@ -500,7 +504,9 @@ main {
 }
 
 .login-wrap {
-  min-height: 80vh;
+  min-height: calc(100vh / var(--zoom, 1)); /* 상아 바탕이 화면 끝까지 */
+  box-sizing: border-box;
+  background: var(--ivory);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -519,9 +525,17 @@ main {
   gap: 12px;
 }
 
-.login-brand {
-  font-size: 20px;
-  font-weight: 700;
+.login-brand img {
+  display: block;
+  width: 180px;
+  margin: 0 auto 4px;
+}
+
+/* 로고 그림 (2026-12-18 라벨 테이프 두 장) — 글자 대신 그림. 그림자가 밖으로 나가서 높이는 그림이 정한다 */
+.brand-logo {
+  display: block;
+  height: 30px;
+  width: auto;
 }
 
 .login-desc {
@@ -5981,8 +5995,8 @@ main {
    ========================================================================== */
 @media (min-width: 900px) {
   :root {
-    --side-bg: #f5f6f8;
-    --side-on: #e6e8ec;
+    --side-bg: var(--ivory);
+    --side-on: var(--ivory-on);
   }
 
   /* ① 왼쪽 메뉴 */
@@ -5993,11 +6007,15 @@ main {
   }
 
   .sidenav .brand {
-    padding: 0 8px 12px;
+    padding: 0 4px 14px;
+  }
+
+  .sidenav .brand-logo {
+    height: 44px;
   }
 
   .stab:hover {
-    background: rgba(31, 35, 41, 0.05);
+    background: rgba(70, 50, 20, 0.06);
   }
 
   .stab.on {
@@ -6377,7 +6395,7 @@ main {
    A안 — 폰 (2026-12-05, 사용자: "폰도 바꾸고 PC화면 루틴/보관화면도 알맞게 정리해서")
    처음 A 시안의 폰(위쪽 한 주 줄 + 아래 탭)은 "별로"였다 — 그래서 **짜임은 지금 폰 그대로**
    (달력 + 그날 목록, 한 줄 보드, 위쪽 아이콘 줄) 두고 옷만 PC A와 맞춘다:
-   ① 위쪽 = PC 메뉴처럼 연회색 띠 (제목·아이콘 줄 + 메모 화면이면 검색 줄), 검색칸은 흰 상자
+   ① 위쪽 = PC 메뉴처럼 상아색 띠(2026-12-18, 그전엔 연회색) (제목·아이콘 줄 + 메모 화면이면 검색 줄), 검색칸은 흰 상자
    ② 달력 머리 "2026년 12월 ······ ‹ › 오늘", 고른 날은 옅은 파랑
    ③ 칸의 색 막대 = PC 칸의 점 색 (예정 주황·끝 빨강·기간 보라·진행중 청록·완료 회색·루틴 자리 빈 막대)
    폰 규칙(누르는 것 40px·입력 16px·hover 금지)은 위 `폰 화면 정리` 그대로 따른다.
@@ -6391,7 +6409,7 @@ main {
   .topbar {
     margin: 0 -14px 16px;
     padding: 12px 14px 8px;
-    background: #f5f6f8;
+    background: var(--ivory);
     border-bottom: 1px solid var(--border);
   }
 
@@ -6405,7 +6423,7 @@ main {
     margin: 0 -14px 16px;
     padding: 2px 14px 12px;
     gap: 8px;
-    background: #f5f6f8;
+    background: var(--ivory);
     border-bottom: 1px solid var(--border);
   }
 
