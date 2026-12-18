@@ -1,5 +1,7 @@
 /* 2026-07-30 리디자인(스티치 시안 기준): 종이색 → 순백 + 쿨그레이 헤어라인 + 블루 악센트.
-   "웹앱이 아니라 프로그램" — 배경 전부 흰색, 영역은 1px 세로줄로만 구분. */
+   "웹앱이 아니라 프로그램" — 배경 전부 흰색, 영역은 1px 세로줄로만 구분.
+   2026-12-18 로고(남색·벽돌 테이프 + 상아) 맞춤: 회색을 살짝 따뜻하게(푸른 기 → 상아 기),
+   파랑은 로고 남색 쪽으로 한 톤 깊게. 새 색을 쓸 땐 아래 변수에서 고를 것 — 쨍한 파랑·찬 회색을 다시 넣지 말 것. */
 :root {
   --bg: #fff;
   --card: #fff;
@@ -7,18 +9,18 @@
      왼쪽 메뉴(폰은 위쪽 띠)와 로그인 화면에만. 본문은 흰색 그대로 — 글·칸이 잘 보이게 */
   --ivory: #f4f0e8;
   --ivory-on: #e8e0d1; /* 상아 위에서 고른 메뉴 */
-  --fill: #f2f4f6; /* 호버·선택 등 옅은 회색 채움 */
-  --field: #f7f8fa; /* 쓰는 칸(제목·설명·진행사항)의 평소 바탕 — 흰 화면에서 "여기 쓴다"가 보이게 */
-  --border: #e5e7ea;
-  --border-hover: #c6ccd2;
-  --text: #1f2329;
-  --muted: #6e747c;
-  --faint: #9aa1a9;
+  --fill: #f3f1ed; /* 호버·선택 등 옅은 회색 채움 */
+  --field: #f8f7f4; /* 쓰는 칸(제목·설명·진행사항)의 평소 바탕 — 흰 화면에서 "여기 쓴다"가 보이게 */
+  --border: #e8e4dd;
+  --border-hover: #cec7bc;
+  --text: #23211e;
+  --muted: #736d65;
+  --faint: #a39c92;
   --purple-bg: #ece9f7;
   --purple: #5b4bb0;
-  --blue-bg: #e8effc;
-  --blue: #2456c4;
-  --blue-strong: #3568e0;
+  --blue-bg: #e9eef6;
+  --blue: #24518f;
+  --blue-strong: #2e5b9e;
   --teal-bg: #e2f5ea;
   --teal: #157347;
   --teal-strong: #22a45f;
@@ -127,7 +129,7 @@ input[type='radio'] {
 }
 
 :hover::-webkit-scrollbar-thumb:hover {
-  background: #a3aab1;
+  background: #a8a197;
 }
 
 /* 파이어폭스: 가는 막대, 마우스 올린 영역에서만 */
@@ -158,7 +160,7 @@ button {
 
 button:hover {
   border-color: var(--border-hover);
-  background: #f7f8fa;
+  background: var(--field);
 }
 
 input {
@@ -944,7 +946,7 @@ main {
   background: transparent;
   border: 0;
   padding: 0;
-  color: #8ec5ff;
+  color: #a9c3e6;
   font-weight: 700;
   font-size: var(--fs-base);
   flex-shrink: 0;
@@ -952,7 +954,7 @@ main {
 
 .undo-bar button:hover {
   background: transparent;
-  color: #b5d9ff;
+  color: #c9daf0;
 }
 
 /* 요약 타일 — 오늘 탭을 대체하는 한 줄 숫자. 누르면 시간 필터 */
@@ -1076,7 +1078,7 @@ main {
   margin-bottom: 0;
   font-size: var(--fs-sm);
   padding: 5px 28px 5px 30px;
-  background: #f7f8fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa1a9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") 9px center no-repeat;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa1a9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") 9px center no-repeat;
   border-color: transparent;
 }
 
@@ -1101,7 +1103,7 @@ main {
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: #f7f8fa;
+  background: var(--field);
   color: var(--muted);
 }
 
@@ -1372,7 +1374,7 @@ main {
 }
 
 .kb-prog-row.done .kb-prog span {
-  background: #c9ced4;
+  background: #cdc6bb;
 }
 
 .kb-chk {
@@ -1458,7 +1460,7 @@ main {
 }
 
 .b-gray {
-  background: #f0f2f4;
+  background: #f2efea;
   color: var(--muted);
 }
 
@@ -1530,7 +1532,7 @@ main {
 
 .mv-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #f0f2f4;
+  border-bottom: 1px solid #f2efea;
   vertical-align: top;
 }
 
@@ -1539,7 +1541,7 @@ main {
 }
 
 .mv-table tbody tr:hover {
-  background: #f7f8fa;
+  background: var(--field);
 }
 
 /* 컬럼 헤더 = 정렬·필터 자리 (2026-07-30 시안): 제목·날짜·체크·작성일 클릭 = 정렬(▲▼ 토글→해제),
@@ -1551,7 +1553,7 @@ main {
 
 .mv-th:hover {
   color: var(--text);
-  background: #f7f8fa;
+  background: var(--field);
 }
 
 .mv-filter-ic {
@@ -1564,7 +1566,7 @@ main {
   font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--muted);
-  background: #fafbfc;
+  background: #fbfaf8;
   padding: 6px 10px;
 }
 
@@ -1589,7 +1591,7 @@ main {
 }
 
 .mv-ghost:hover td {
-  background: #f7f8fa;
+  background: var(--field);
   color: var(--muted);
 }
 
@@ -1864,7 +1866,7 @@ main {
 }
 
 .st-done {
-  background: #f0f2f4;
+  background: #f2efea;
   color: var(--muted);
 }
 
@@ -2001,7 +2003,7 @@ main {
   font-size: var(--fs-sm);
   color: var(--faint);
   padding: 5px 0;
-  background: #f7f8fa;
+  background: var(--field);
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
@@ -2158,12 +2160,12 @@ main {
 .cal-cell-add:hover {
   color: var(--text);
   border-color: var(--border-hover);
-  background: #f7f8fa;
+  background: var(--field);
 }
 
 /* 빈 곳에 마우스: 칸이 반응 — "날짜를 누르면 그날 목록" */
 .cal-cell:hover {
-  background: #f7f8fa;
+  background: var(--field);
 }
 
 /* 매주 마지막(토) 칸은 오른쪽 헤어라인 생략 — 격자 바깥 테두리와 겹치지 않게 */
@@ -2172,7 +2174,7 @@ main {
 }
 
 .cal-cell.blank {
-  background: #fafbfc;
+  background: #fbfaf8;
   cursor: default;
 }
 
@@ -2260,7 +2262,7 @@ main {
   }
 
   100% {
-    box-shadow: 0 0 0 0 rgba(36, 86, 196, 0);
+    box-shadow: 0 0 0 0 rgba(36, 81, 143, 0);
     transform: scale(1);
   }
 }
@@ -2379,7 +2381,7 @@ main {
 }
 
 .cal-band.bd-done {
-  background: #f0f2f4;
+  background: #f2efea;
   color: var(--faint);
   text-decoration: line-through;
 }
@@ -2443,7 +2445,7 @@ main {
 
 /* 완료된 메모의 칩: 회색·취소선 — 남은 일과 헷갈리지 않게 */
 .cal-ev.ev-done {
-  background: #f0f2f4;
+  background: #f2efea;
   color: var(--faint);
   text-decoration: line-through;
 }
@@ -2508,7 +2510,7 @@ main {
 
 .cal-ev.ev-alarm.ev-done,
 .row.row-alarm.done .row-title {
-  background: #f0f2f4;
+  background: #f2efea;
   color: var(--faint);
   text-decoration: line-through;
 }
@@ -2883,7 +2885,7 @@ main {
 .res-input:focus {
   background: var(--card);
   border-color: var(--blue-strong);
-  box-shadow: 0 0 0 3px rgb(53 104 224 / 13%);
+  box-shadow: 0 0 0 3px rgb(46 91 158 / 13%);
 }
 
 /* 제목 — 상세 맨 위에서 바로 편집. 칸 안의 글씨만 제목답게 크고 굵다 */
@@ -3489,7 +3491,7 @@ main {
 .edit-form {
   margin-top: 14px;
   padding: 12px;
-  background: #f7f8fa;
+  background: var(--field);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -4233,7 +4235,7 @@ main {
 
 .rt-cell:hover {
   /* 줄 전체가 칠해지므로(줄무늬·마우스 줄) 그 색 위에 살짝 어둡게 덧칠한다 — 어느 줄에서든 한 단계 진하게 */
-  background: rgba(31, 35, 41, 0.07);
+  background: rgba(40, 32, 22, 0.07);
 }
 
 .rt-cell.sel {
@@ -4827,7 +4829,7 @@ main {
   color: var(--faint);
   font-size: var(--fs-label);
   cursor: pointer;
-  background: #f7f8fa;
+  background: var(--field);
 }
 
 .file-thumb-bar {
@@ -5773,7 +5775,7 @@ main {
 /* 상세가 열려 있는 카드 */
 .kp-card.on {
   border-color: var(--blue-strong);
-  box-shadow: 0 0 0 3px rgb(53 104 224 / 13%);
+  box-shadow: 0 0 0 3px rgb(46 91 158 / 13%);
 }
 
 /* 다 체크한 카드 — 초록 테두리로 "끝내도 된다"를 알린다 */
@@ -5854,7 +5856,7 @@ main {
 }
 
 .kp-text:hover {
-  background: var(--fill, #f2f3f5);
+  background: var(--fill, #f3f1ed);
 }
 
 .kp-edit {
@@ -6000,6 +6002,11 @@ main {
   }
 
   /* ① 왼쪽 메뉴 */
+  /* 하단 상태줄도 메뉴 밑(200px)은 상아 — 상아 기둥이 바닥까지 끊기지 않게 */
+  .statusbar {
+    background: linear-gradient(to right, var(--side-bg) 0 199px, var(--border) 199px 200px, var(--card) 200px);
+  }
+
   .sidenav {
     background: var(--side-bg);
     padding-top: 22px;
@@ -6023,7 +6030,7 @@ main {
   }
 
   .sfoot-ic:hover {
-    background: rgba(31, 35, 41, 0.06);
+    background: rgba(40, 32, 22, 0.06);
   }
 
   .side-search:empty {
@@ -6115,7 +6122,7 @@ main {
   }
 
   .minical-nav:hover {
-    background: rgba(31, 35, 41, 0.06);
+    background: rgba(40, 32, 22, 0.06);
     color: var(--text);
   }
 
@@ -6143,7 +6150,7 @@ main {
   }
 
   .minical-day:hover {
-    background: rgba(31, 35, 41, 0.07);
+    background: rgba(40, 32, 22, 0.07);
   }
 
   .minical-dow.sun,
@@ -6273,7 +6280,7 @@ main {
   .cal-ev.ev-done {
     background: transparent;
     color: var(--faint);
-    --dot: #c9ced4;
+    --dot: #cdc6bb;
   }
 
   .cal-ev.ev-done::before {
@@ -6291,7 +6298,7 @@ main {
 
   .cal-ev.ev-macro::before {
     border-radius: 1px;
-    background: #c3c8cf;
+    background: #c7c0b5;
   }
 
   /* 미리 알림 — 체크박스가 점 노릇을 한다 */
@@ -6310,7 +6317,7 @@ main {
 
   /* 고른 날 — 옅은 파랑 바탕 + 테두리 */
   .cal-cell.cal-sel {
-    background: #f4f7fe;
+    background: #eef2f8;
   }
 
   /* 검색칸이 메뉴로 가서 위쪽 줄이 없어진 만큼 달력·오른쪽 칸을 아래로 늘린다
@@ -6451,7 +6458,7 @@ main {
 
   /* 지금 보는 화면(루틴·보관·휴지통) — PC 메뉴처럼 회색으로 눌린 모양 */
   .ptab.on {
-    background: #e6e8ec;
+    background: #e9e5de;
     color: var(--text);
   }
 
@@ -6480,12 +6487,12 @@ main {
   }
 
   .cal-cell.cal-sel {
-    background: #f4f7fe;
+    background: #eef2f8;
   }
 
   /* ③ 색 막대 = PC 점 색. 순서가 곧 우선순위: 예정 < 끝 < 기간 < 진행중 < 완료 < 루틴 자리 */
   .cal-ev {
-    --bar: #c3c8cf;
+    --bar: #c7c0b5;
     background: var(--bar);
     border-radius: 3px;
     opacity: 1;
@@ -6517,17 +6524,17 @@ main {
   }
 
   .cal-ev.ev-alarm {
-    --bar: #8fb0f0;
+    --bar: #92a9cf;
   }
 
   .cal-ev.ev-macro {
-    --bar: #d5d9de;
+    --bar: #dad4ca;
     border-left: none;
   }
 
   .cal-ev.ev-done,
   .cal-ev.ev-alarm.ev-done {
-    --bar: #dde0e4;
+    --bar: #e2ddd5;
   }
 
   /* 루틴이 잡아둔 자리 — 속이 빈 막대 (PC의 빈 동그라미). 흐리게 하던 것(opacity)은 뺀다 */
@@ -6547,7 +6554,7 @@ main {
   }
 
   .cal-band.bd-done {
-    background: #dde0e4;
+    background: #e2ddd5;
   }
 
   /* 루틴 화면 머리줄 — "루틴 ‹ 2026년 › 12월 n건 남음", 버튼은 넘치면 아랫줄 */
@@ -6680,7 +6687,7 @@ main {
 .rp-row {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr);
-  border-bottom: 1px solid #f0f2f4;
+  border-bottom: 1px solid #f2efea;
 }
 
 .rp-row:last-child {
@@ -6693,7 +6700,7 @@ main {
 }
 
 .rp-row > div + div {
-  border-left: 1px solid #f0f2f4;
+  border-left: 1px solid #f2efea;
 }
 
 .rp-colhead {
